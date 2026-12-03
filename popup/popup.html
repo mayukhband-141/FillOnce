@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FillOnce</title>
+<link rel="stylesheet" href="ui.css">
+<style>
+  body { width: 340px; padding: 12px; }
+  header { margin-bottom: 10px; }
+  header img { width: 24px; height: 24px; border-radius: 6px; }
+  .stack > * + * { margin-top: 10px; }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .pend { border-top: 1px solid var(--line); padding-top: 8px; margin-top: 8px; }
+  .pend:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .pend s { color: var(--muted); margin: 0 2px; }
+  #pendCard h2 { font-size: 15px; white-space: nowrap; }
+  #pendCard button { white-space: nowrap; }
+  .pend .acts { display: flex; gap: 6px; margin-top: 6px; }
+  .pend .acts button { padding: 4px 9px; font-size: 12px; }
+  .note { font-size: 12px; color: var(--muted); }
+  .siteOpts { display: flex; gap: 6px; }
+  .siteOpts select { padding: 4px 8px; font-size: 12px; }
+  .ctxRow { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  footer { margin-top: 10px; }
+</style>
+</head>
+<body>
+<header class="row between">
+  <div class="row"><img src="../icons/icon48.png" alt=""><h1>FillOnce</h1></div>
+  <label class="row small muted" title="Turn FillOnce on or off everywhere">
+    <span>Enabled</span>
+    <span class="switch"><input type="checkbox" id="master"><i></i></span>
+  </label>
+</header>
+
+<main class="stack">
+  <section class="card hidden" id="lockedCard">
+    <h2>Vault is locked</h2>
+    <p class="muted small" style="margin:4px 0 8px">Enter your passphrase to fill and learn. It stays unlocked until you close the browser.</p>
+    <form class="row" id="unlockForm">
+      <input type="password" id="pass" placeholder="Passphrase" autocomplete="current-password" class="grow">
+      <button class="primary" type="submit">Unlock</button>
+    </form>
+    <div class="err" id="unlockErr" role="alert"></div>
+  </section>
+
+  <section class="card stack" id="mainCard">
+    <div class="row between">
+      <div class="grow">
+        <div id="host" style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">&nbsp;</div>
+        <div class="ctxRow">
+          <span class="small muted" id="hostNote"></span>
+          <span class="badge hidden" id="siteCtx"></span>
+        </div>
+      </div>
+      <label class="row" title="Fill and learn on this site">
+        <span class="switch"><input type="checkbox" id="siteSwitch"><i></i></span>
+      </label>
+    </div>
+    <div class="siteOpts hidden" id="siteOpts">
+      <select id="siteMode" class="grow" title="Behavior for this site">
+        <option value="default">Mode: Auto-detect</option>
+        <option value="focus">Mode: Fill on click</option>
+        <option value="strict">Mode: Strict (no auto-learn)</option>
+        <option value="manual">Mode: Pill only</option>
+        <option value="auto">Mode: Auto on load</option>
+      </select>
+      <select id="siteProfile" class="grow hidden" title="Profile to use on this site"></select>
+    </div>
+    <div class="btns">
+      <button class="primary" id="fillBtn">Fill this page</button>
+      <button id="learnBtn" title="Save whatever is typed into this page's fields right now">Learn from page</button>
+    </div>
+    <div class="note" id="msg" role="status"></div>
+  </section>
+
+  <section class="card hidden" id="pendCard">
+    <div class="row between" style="margin-bottom:8px">
+      <h2>Review changes <span class="badge warn" id="pendCount"></span></h2>
+      <button class="ghost small" id="pendClear">Dismiss all</button>
+    </div>
+    <div id="pendList"></div>
+  </section>
+
+  <div class="row between card hidden" id="encNudge" style="padding:9px 12px">
+    <span class="small muted">Details aren’t encrypted on disk yet.</span>
+    <button class="ghost small" id="encSetup" style="padding:2px 6px;color:var(--accent)">Set passphrase &rsaquo;</button>
+  </div>
+</main>
+
+<footer class="row between small muted">
+  <span id="profile"></span>
+  <button class="ghost" id="manage">Manage saved data &rsaquo;</button>
+</footer>
+
+<script src="../src/rpc.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>

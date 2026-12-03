@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FillOnce settings</title>
+<link rel="stylesheet" href="../popup/ui.css">
+<style>
+  body { padding: 28px 16px 80px; }
+  .page { max-width: 820px; margin: 0 auto; }
+  .page > * + * { margin-top: 16px; }
+  .top img { width: 36px; height: 36px; border-radius: 9px; }
+  .top h1 { font-size: 22px; }
+  section.card > h2 { font-size: 16px; margin-bottom: 4px; }
+  section.card > p { margin: 0 0 12px; }
+  .frow { display: grid; grid-template-columns: 170px 1fr 32px; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+  .frow:first-of-type { border-top: 0; }
+  .frow label { font-weight: 500; }
+  .frow code { display: block; font-size: 11px; color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
+  .frow button { padding: 4px 0; width: 32px; }
+  .adder { display: grid; grid-template-columns: 1fr 1.4fr auto; gap: 8px; margin-top: 12px; }
+  .opt { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .opt:first-of-type { border-top: 0; }
+  .opt p { margin: 2px 0 0; }
+  .radio { display: grid; gap: 8px; margin-top: 6px; }
+  .radio label { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; }
+  .radio input { margin-top: 3px; }
+  .radio label:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+  .site { padding: 8px 0; border-top: 1px solid var(--line); }
+  .site:first-of-type { border-top: 0; }
+  .site .kv { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 999px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.on { opacity: 1; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  @media (max-width: 560px) { .frow { grid-template-columns: 1fr 32px; } .frow .lab { grid-column: 1 / -1; } .adder { grid-template-columns: 1fr; } .grid2 { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="page" id="app">
+  <div class="row top"><img src="../icons/icon128.png" alt=""><div><h1>FillOnce</h1><div class="muted small">Fill once, filled everywhere. Everything stays on this device.</div></div></div>
+  <div id="content"><div class="muted">Loading&hellip;</div></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="../src/fields.js"></script>
+<script src="../src/rpc.js"></script>
+<script src="options.js"></script>
+</body>
+</html>

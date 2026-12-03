@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FillOnce demo form 2</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 560px; margin: 32px auto; padding: 0 16px; }
+  .field { margin-top: 12px; }
+  .field span { display: block; font-weight: 600; }
+  input, select { width: 100%; padding: 8px; font: inherit; box-sizing: border-box; }
+  button { margin-top: 18px; padding: 10px 18px; font: inherit; }
+</style>
+</head>
+<body>
+<h1>Job application (demo 2)</h1>
+<p>Different labels, ids and structure, same person. A new field type (<em>Nationality</em>) is learned after you submit.</p>
+<form id="f" onsubmit="event.preventDefault(); document.getElementById('out').textContent='Submitted (demo only).';">
+  <div class="field"><span>Your name</span><input name="applicant" placeholder="Enter your name"></div>
+  <div class="field"><label>Contact email<br><input type="email" name="contact_mail"></label></div>
+  <div class="field"><label for="m">Phone (10 digits)</label><input id="m" name="m" maxlength="10"></div>
+  <div class="field"><label for="d">Birthday</label><input id="d" type="date" name="bday"></div>
+  <div class="field"><label for="c">Town</label><input id="c" name="t"></div>
+  <div class="field"><label for="s">State / Province</label>
+    <select id="s" name="s"><option value="">--</option><option>Delhi</option><option>Karnataka</option><option>Maharashtra</option><option>West Bengal</option></select></div>
+  <div class="field"><label for="z">Postal code</label><input id="z" name="z"></div>
+  <div class="field"><label for="n">Nationality</label><input id="n" name="n"></div>
+  <button type="submit">Apply</button>
+</form>
+<div id="out" style="margin-top:16px;font-size:13px;color:#555"></div>
+</body>
+</html>
