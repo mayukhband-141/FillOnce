@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FillOnce Eval - College Admission</title>
+  <style>
+    :root{--bg:#f5f7ff;--card:#fff;--ink:#1a2340;--muted:#65738a;--line:#dbe3f3;--brand:#4f46e5}
+    *{box-sizing:border-box} body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#ecebff 0,#f5f7ff 240px)}
+    .wrap{max-width:1060px;margin:28px auto;padding:0 18px 44px}
+    .hero{background:linear-gradient(135deg,#4338ca,#7c3aed);color:#fff;padding:28px;border-radius:20px;box-shadow:0 10px 28px rgba(67,56,202,.2);margin-bottom:18px}
+    .hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:0;opacity:.94;max-width:820px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0;box-shadow:0 4px 14px rgba(20,30,50,.04)}
+    h2{margin:0 0 4px;font-size:18px}.sub{margin:0 0 16px;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 16px}
+    label,.label{display:block;font-weight:600;margin-bottom:6px;font-size:14px}
+    input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cbd6ea;border-radius:10px;font:inherit;background:#fff}
+    textarea{min-height:90px;resize:vertical}
+    input:focus,select:focus,textarea:focus,button:focus-visible{outline:none;border-color:#8b87f0;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+    .choice{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:500}.choice input{width:auto;margin-top:3px}
+    .pills{display:flex;flex-wrap:wrap;gap:8px}
+    .pill{border:1px solid #c9c8ef;background:#fff;padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+    .pill[aria-pressed="true"],.pill[aria-checked="true"]{background:#1f1b4d;color:#fff;border-color:#1f1b4d}
+    .listbox{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px;max-height:220px;overflow:auto;box-shadow:0 10px 24px rgba(0,0,0,.08)}
+    .listbox [role=option]{padding:9px 10px;border-radius:8px;cursor:pointer}.listbox [role=option]:hover,.listbox [role=option][aria-selected=true]{background:#f0efff}
+    .hidden{display:none!important}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .btn{border:1px solid var(--brand);background:var(--brand);color:#fff;padding:11px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+    .btn.secondary{background:#fff;color:var(--ink);border-color:#c9c8ef}
+    .status{margin-top:10px;font-size:13px;color:var(--muted);min-height:20px;white-space:pre-wrap}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>College Admission / Registration Form</h1>
+      <p>High-field-count college form for FillOnce evaluation. Includes student details, guardian info, academics, course selection, address, documents, and custom widgets.</p>
+    </div>
+    <form id="collegeForm">
+      <section class="card">
+        <h2>Student details</h2>
+        <p class="sub">Personal information.</p>
+        <div class="grid">
+          <div class="field"><label for="firstName">First name</label><input id="firstName" name="first_name" autocomplete="given-name"></div>
+          <div class="field"><label for="middleName">Middle name</label><input id="middleName" name="middle_name"></div>
+          <div class="field"><label for="lastName">Last name</label><input id="lastName" name="last_name" autocomplete="family-name"></div>
+          <div class="field"><label for="fullName">Student full name</label><input id="fullName" name="full_name" autocomplete="name"></div>
+          <div class="field"><label for="dob">Date of birth</label><input id="dob" name="dob" type="date"></div>
+          <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+          <div class="field"><label for="blood">Blood group</label><select id="blood" name="blood_group"><option value="">Select</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>O+</option><option>O-</option><option>AB+</option><option>AB-</option></select></div>
+          <div class="field"><label for="category">Category</label><select id="category" name="category"><option value="">Select</option><option>General</option><option>OBC</option><option>SC</option><option>ST</option><option>EWS</option></select></div>
+          <div class="field"><label for="religion">Religion</label><input id="religion" name="religion"></div>
+          <div class="field"><label for="nationality">Nationality</label><input id="nationality" name="nationality"></div>
+          <div class="field"><label for="aadhar">Aadhaar number</label><input id="aadhar" name="aadhaar"></div>
+          <div class="field"><label for="photoId">Photo ID type</label><select id="photoId" name="photo_id_type"><option value="">Select</option><option>Aadhaar</option><option>Passport</option><option>Voter ID</option><option>Driving License</option></select></div>
+        </div>
+        <div class="grid" style="margin-top:14px">
+          <div class="field">
+            <div class="label">Are you a hostel applicant?</div>
+            <label class="choice"><input type="radio" name="hostel" value="Yes"> Yes</label>
+            <label class="choice"><input type="radio" name="hostel" value="No"> No</label>
+          </div>
+          <div class="field">
+            <div class="label">Scholarship required?</div>
+            <label class="choice"><input type="radio" name="scholarship" value="Yes"> Yes</label>
+            <label class="choice"><input type="radio" name="scholarship" value="No"> No</label>
+          </div>
+          <div class="field">
+            <div class="label">Transport required?</div>
+            <label class="choice"><input type="radio" name="transport" value="Yes"> Yes</label>
+            <label class="choice"><input type="radio" name="transport" value="No"> No</label>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Contact details</h2>
+        <p class="sub">Student contact and address.</p>
+        <div class="grid">
+          <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email"></div>
+          <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
+          <div class="field"><label for="altPhone">Alternate phone</label><input id="altPhone" name="alt_phone" type="tel"></div>
+          <div class="field"><label for="addr1">Address line 1</label><input id="addr1" name="address1" autocomplete="address-line1"></div>
+          <div class="field"><label for="addr2">Address line 2</label><input id="addr2" name="address2"></div>
+          <div class="field"><label for="city">City</label><input id="city" name="city" autocomplete="address-level2"></div>
+          <div class="field"><label for="district">District</label><input id="district" name="district"></div>
+          <div class="field"><label for="state">State</label><input id="state" name="state" autocomplete="address-level1"></div>
+          <div class="field"><label for="pincode">PIN code</label><input id="pincode" name="postal_code" autocomplete="postal-code"></div>
+          <div class="field"><label for="country">Country</label><input id="country" name="country" autocomplete="country-name"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Parent / Guardian details</h2>
+        <p class="sub">Family contact info.</p>
+        <div class="grid">
+          <div class="field"><label for="fatherName">Father's name</label><input id="fatherName" name="father_name"></div>
+          <div class="field"><label for="fatherPhone">Father's phone</label><input id="fatherPhone" name="father_phone" type="tel"></div>
+          <div class="field"><label for="fatherOcc">Father's occupation</label><input id="fatherOcc" name="father_occupation"></div>
+          <div class="field"><label for="motherName">Mother's name</label><input id="motherName" name="mother_name"></div>
+          <div class="field"><label for="motherPhone">Mother's phone</label><input id="motherPhone" name="mother_phone" type="tel"></div>
+          <div class="field"><label for="motherOcc">Mother's occupation</label><input id="motherOcc" name="mother_occupation"></div>
+          <div class="field"><label for="guardianName">Guardian name</label><input id="guardianName" name="guardian_name"></div>
+          <div class="field"><label for="guardianPhone">Guardian phone</label><input id="guardianPhone" name="guardian_phone" type="tel"></div>
+          <div class="field"><label for="guardianEmail">Guardian email</label><input id="guardianEmail" name="guardian_email" type="email"></div>
+          <div class="field"><label for="familyIncome">Family annual income</label><select id="familyIncome" name="family_income"><option value="">Select</option><option>Below 1 Lakh</option><option>1L - 3L</option><option>3L - 6L</option><option>6L - 10L</option><option>10L+</option></select></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Academic details</h2>
+        <p class="sub">Previous education and admission preferences.</p>
+        <div class="grid">
+          <div class="field"><label for="class10Board">Class 10 board</label><input id="class10Board" name="class10_board"></div>
+          <div class="field"><label for="class10School">Class 10 school</label><input id="class10School" name="class10_school"></div>
+          <div class="field"><label for="class10Percent">Class 10 percentage/CGPA</label><input id="class10Percent" name="class10_percent"></div>
+          <div class="field"><label for="class10Year">Class 10 passing year</label><input id="class10Year" name="class10_year" type="number" min="1990" max="2035"></div>
+          <div class="field"><label for="class12Board">Class 12 board</label><input id="class12Board" name="class12_board"></div>
+          <div class="field"><label for="class12School">Class 12 school</label><input id="class12School" name="class12_school"></div>
+          <div class="field"><label for="class12Percent">Class 12 percentage/CGPA</label><input id="class12Percent" name="class12_percent"></div>
+          <div class="field"><label for="class12Year">Class 12 passing year</label><input id="class12Year" name="class12_year" type="number" min="1990" max="2035"></div>
+          <div class="field"><label for="prevCollege">Previous college (if any)</label><input id="prevCollege" name="previous_college"></div>
+          <div class="field"><label for="prevDegree">Previous degree</label><input id="prevDegree" name="previous_degree"></div>
+          <div class="field"><label for="rollNo">Roll number</label><input id="rollNo" name="roll_number"></div>
+          <div class="field"><label for="regNo">Registration number</label><input id="regNo" name="registration_number"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Course selection</h2>
+        <p class="sub">Admission preferences and custom widgets.</p>
+        <div class="grid">
+          <div class="field"><label for="program">Program</label><select id="program" name="program"><option value="">Select</option><option>B.Sc</option><option>B.A</option><option>B.Com</option><option>B.Tech</option><option>M.Sc</option><option>M.A</option><option>MBA</option></select></div>
+          <div class="field"><label for="course">Course / Major</label><input id="course" name="course" placeholder="e.g. Computer Science"></div>
+          <div class="field"><label for="department">Department</label><input id="department" name="department"></div>
+          <div class="field"><label for="admissionYear">Admission year</label><input id="admissionYear" name="admission_year" type="number" min="2020" max="2035"></div>
+          <div class="field"><label for="session">Academic session</label><select id="session" name="session"><option value="">Select</option><option>2024-2025</option><option>2025-2026</option><option>2026-2027</option></select></div>
+          <div class="field"><label for="semester">Semester</label><select id="semester" name="semester"><option value="">Select</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+          <div class="field">
+            <div class="label" id="lbl-study-mode">Study mode (custom dropdown)</div>
+            <button type="button" id="modeBtn" class="pill" style="width:100%;border-radius:10px;text-align:left;padding:11px 12px" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lbl-study-mode modeBtn">Select mode</button>
+            <div id="modeList" class="listbox hidden" role="listbox" aria-labelledby="lbl-study-mode">
+              <div role="option" data-value="Regular">Regular</div>
+              <div role="option" data-value="Part-time">Part-time</div>
+              <div role="option" data-value="Distance">Distance</div>
+              <div role="option" data-value="Online">Online</div>
+            </div>
+          </div>
+          <div class="field combo">
+            <label id="lbl-elective" for="elective">Preferred elective (searchable combobox)</label>
+            <input id="elective" role="combobox" aria-expanded="false" aria-controls="electiveList" aria-autocomplete="list" autocomplete="off" placeholder="Type to search...">
+            <div id="electiveList" class="listbox hidden" role="listbox" aria-labelledby="lbl-elective"></div>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:14px">
+          <div class="field">
+            <div class="label">Extra-curricular interests</div>
+            <label class="choice"><input type="checkbox" name="activities" value="Sports"> Sports</label>
+            <label class="choice"><input type="checkbox" name="activities" value="Music"> Music</label>
+            <label class="choice"><input type="checkbox" name="activities" value="Drama"> Drama</label>
+            <label class="choice"><input type="checkbox" name="activities" value="Coding Club"> Coding Club</label>
+            <label class="choice"><input type="checkbox" name="activities" value="NSS"> NSS</label>
+          </div>
+          <div class="field">
+            <div class="label">Preferred shift</div>
+            <div class="pills">
+              <button type="button" class="pill" aria-pressed="false" data-group="shift">Morning</button>
+              <button type="button" class="pill" aria-pressed="false" data-group="shift">Day</button>
+              <button type="button" class="pill" aria-pressed="false" data-group="shift">Evening</button>
+            </div>
+          </div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn">Submit admission form</button>
+          <button type="reset" class="btn secondary" id="resetBtn">Reset</button>
+        </div>
+        <div class="status" id="status"></div>
+      </section>
+    </form>
+  </div>
+  <script>
+    (function(){
+      const byId=(id)=>document.getElementById(id); const status=byId('status');
+      // pill groups
+      document.querySelectorAll('.pill[data-group]').forEach(btn=>btn.addEventListener('click',()=>{const g=btn.dataset.group; document.querySelectorAll('.pill[data-group="'+CSS.escape(g)+'"]').forEach(b=>b.setAttribute('aria-pressed','false')); btn.setAttribute('aria-pressed','true');}));
+      // custom listbox
+      const modeBtn=byId('modeBtn'), modeList=byId('modeList');
+      modeBtn.addEventListener('click',()=>{const o=modeBtn.getAttribute('aria-expanded')==='true'; modeBtn.setAttribute('aria-expanded',String(!o)); modeList.classList.toggle('hidden',o);});
+      modeList.querySelectorAll('[role="option"]').forEach(opt=>opt.addEventListener('click',()=>{modeList.querySelectorAll('[role="option"]').forEach(o=>o.removeAttribute('aria-selected')); opt.setAttribute('aria-selected','true'); modeBtn.textContent=opt.textContent.trim(); modeBtn.setAttribute('aria-expanded','false'); modeList.classList.add('hidden');}));
+      document.addEventListener('click',(e)=>{if(!modeList.contains(e.target)&&e.target!==modeBtn){modeBtn.setAttribute('aria-expanded','false'); modeList.classList.add('hidden');}});
+      // combobox
+      const input=byId('elective'), list=byId('electiveList');
+      const opts=['Data Structures','Machine Learning','Digital Electronics','Microeconomics','Organic Chemistry','Statistics','Web Development','Cyber Security','Cloud Computing','AI Fundamentals'];
+      function render(f){const q=String(f||'').toLowerCase(); const items=opts.filter(o=>!q||o.toLowerCase().includes(q)); list.innerHTML=''; items.forEach(name=>{const el=document.createElement('div'); el.setAttribute('role','option'); el.textContent=name; el.addEventListener('mousedown',e=>{e.preventDefault(); pick(name);}); list.appendChild(el);}); const open=items.length>0; list.classList.toggle('hidden',!open); input.setAttribute('aria-expanded',String(open));}
+      function pick(name){input.value=name; list.classList.add('hidden'); input.setAttribute('aria-expanded','false'); input.dispatchEvent(new Event('input',{bubbles:true})); input.dispatchEvent(new Event('change',{bubbles:true}));}
+      input.addEventListener('focus',()=>render(input.value)); input.addEventListener('input',()=>render(input.value));
+      document.addEventListener('click',(e)=>{if(!list.contains(e.target)&&e.target!==input){list.classList.add('hidden'); input.setAttribute('aria-expanded','false');}});
+      // submit/reset
+      byId('collegeForm').addEventListener('submit',(e)=>{e.preventDefault(); const n=[...new FormData(e.target).entries()].filter(([,v])=>String(v).trim()).length; status.textContent='Submitted (demo). Captured '+n+' values.';});
+      byId('resetBtn').addEventListener('click',()=>setTimeout(()=>{status.textContent='Form reset.'; modeBtn.textContent='Select mode'; modeBtn.setAttribute('aria-expanded','false'); modeList.classList.add('hidden'); list.classList.add('hidden'); document.querySelectorAll('[aria-selected]').forEach(o=>o.removeAttribute('aria-selected')); document.querySelectorAll('.pill[data-group]').forEach(b=>b.setAttribute('aria-pressed','false'));},0));
+    })();
+  </script>
+</body>
+</html>

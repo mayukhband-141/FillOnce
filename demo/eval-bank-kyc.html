@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FillOnce Eval - Bank / KYC</title>
+  <style>
+    :root{--bg:#f4f7fb;--card:#fff;--ink:#18243a;--muted:#64748b;--line:#d9e3f0;--brand:#0b5cad;--warn:#92400e}
+    *{box-sizing:border-box} body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#e8f1fb 0,#f4f7fb 240px)}
+    .wrap{max-width:1040px;margin:28px auto;padding:0 18px 44px}
+    .hero{background:linear-gradient(135deg,#0b4f8a,#0f766e);color:#fff;padding:28px;border-radius:20px;box-shadow:0 10px 28px rgba(11,79,138,.18);margin-bottom:18px}
+    .hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:0;opacity:.94;max-width:820px}
+    .note{margin-top:12px;font-size:12px;background:rgba(255,255,255,.14);display:inline-block;padding:6px 10px;border-radius:8px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0;box-shadow:0 4px 14px rgba(20,30,50,.04)}
+    h2{margin:0 0 4px;font-size:18px}.sub{margin:0 0 16px;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 16px}
+    label,.label{display:block;font-weight:600;margin-bottom:6px;font-size:14px}
+    input,select,textarea{width:100%;padding:11px 12px;border:1px solid #c8d7ea;border-radius:10px;font:inherit;background:#fff}
+    textarea{min-height:90px;resize:vertical}
+    input:focus,select:focus,textarea:focus,button:focus-visible{outline:none;border-color:#6aa0df;box-shadow:0 0 0 3px rgba(11,92,173,.12)}
+    .choice{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:500}.choice input{width:auto;margin-top:3px}
+    .row{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}
+    .pill{border:1px solid #bcd0e7;background:#fff;padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+    .pill[aria-pressed="true"],.pill[aria-checked="true"]{background:#16324f;color:#fff;border-color:#16324f}
+    .listbox{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px;max-height:220px;overflow:auto;box-shadow:0 10px 24px rgba(0,0,0,.08)}
+    .listbox [role=option]{padding:9px 10px;border-radius:8px;cursor:pointer}.listbox [role=option]:hover,.listbox [role=option][aria-selected=true]{background:#eef5ff}
+    .hidden{display:none!important}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .btn{border:1px solid var(--brand);background:var(--brand);color:#fff;padding:11px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+    .btn.secondary{background:#fff;color:var(--ink);border-color:#bfd2e8}
+    .status{margin-top:10px;font-size:13px;color:var(--muted);min-height:20px;white-space:pre-wrap}
+    .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Bank / KYC Evaluation Form</h1>
+      <p>Demo form for testing FillOnce on banking-style fields. Includes identity, address, account, nominee, and custom controls. Sensitive fields should be handled cautiously by the extension.</p>
+      <div class="note">Local demo only. Do not enter real banking secrets/CVV/OTP/passwords.</div>
+    </div>
+
+    <form id="bankForm">
+      <section class="card">
+        <h2>Account holder details</h2>
+        <p class="sub">Personal identity information.</p>
+        <div class="grid">
+          <div class="field"><label for="firstName">First name</label><input id="firstName" name="first_name" autocomplete="given-name"></div>
+          <div class="field"><label for="middleName">Middle name</label><input id="middleName" name="middle_name" autocomplete="additional-name"></div>
+          <div class="field"><label for="lastName">Last name</label><input id="lastName" name="last_name" autocomplete="family-name"></div>
+          <div class="field"><label for="fullName">Full name (as per bank)</label><input id="fullName" name="full_name" autocomplete="name"></div>
+          <div class="field"><label for="fatherName">Father's name</label><input id="fatherName" name="father_name"></div>
+          <div class="field"><label for="motherName">Mother's name</label><input id="motherName" name="mother_name"></div>
+          <div class="field"><label for="dob">Date of birth</label><input id="dob" name="dob" type="date" autocomplete="bday"></div>
+          <div class="field"><label for="gender">Gender</label><select id="gender" name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+          <div class="field"><label for="marital">Marital status</label><select id="marital" name="marital_status"><option value="">Select</option><option>Single</option><option>Married</option><option>Other</option></select></div>
+          <div class="field"><label for="nationality">Nationality</label><input id="nationality" name="nationality"></div>
+          <div class="field"><label for="occupation">Occupation</label><input id="occupation" name="occupation"></div>
+          <div class="field"><label for="income">Annual income</label><select id="income" name="annual_income"><option value="">Select range</option><option>Below 2.5 LPA</option><option>2.5L - 5L</option><option>5L - 10L</option><option>10L - 25L</option><option>25L+</option></select></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Contact & address</h2>
+        <p class="sub">Communication details.</p>
+        <div class="grid">
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email"></div>
+          <div class="field"><label for="phone">Mobile number</label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
+          <div class="field"><label for="altPhone">Alternate mobile number</label><input id="altPhone" name="alt_phone" type="tel"></div>
+          <div class="field"><label for="addr1">Address line 1</label><input id="addr1" name="address1" autocomplete="address-line1"></div>
+          <div class="field"><label for="addr2">Address line 2</label><input id="addr2" name="address2" autocomplete="address-line2"></div>
+          <div class="field"><label for="city">City</label><input id="city" name="city" autocomplete="address-level2"></div>
+          <div class="field"><label for="state">State</label><input id="state" name="state" autocomplete="address-level1"></div>
+          <div class="field"><label for="pincode">PIN code</label><input id="pincode" name="postal_code" autocomplete="postal-code"></div>
+          <div class="field"><label for="country">Country</label><input id="country" name="country" autocomplete="country-name"></div>
+          <div class="field"><label for="permAddr">Permanent address</label><textarea id="permAddr" name="permanent_address"></textarea></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Bank account details (demo)</h2>
+        <p class="sub">For testing extraction/fill behavior on banking forms.</p>
+        <div class="grid">
+          <div class="field"><label for="bankName">Bank name</label><input id="bankName" name="bank_name" placeholder="e.g. HDFC Bank"></div>
+          <div class="field"><label for="branch">Branch name</label><input id="branch" name="branch_name"></div>
+          <div class="field"><label for="accountType">Account type</label><select id="accountType" name="account_type"><option value="">Select</option><option>Savings</option><option>Current</option><option>Salary</option></select></div>
+          <div class="field"><label for="accountNo">Account number</label><input id="accountNo" name="account_number" inputmode="numeric"></div>
+          <div class="field"><label for="confirmAccount">Confirm account number</label><input id="confirmAccount" name="confirm_account_number" inputmode="numeric"></div>
+          <div class="field"><label for="ifsc">IFSC code</label><input id="ifsc" name="ifsc" placeholder="XXXX0YYYYYY"></div>
+          <div class="field"><label for="micr">MICR code</label><input id="micr" name="micr"></div>
+          <div class="field"><label for="upi">UPI ID</label><input id="upi" name="upi_id" placeholder="name@bank"></div>
+          <div class="field"><label for="pan">PAN number</label><input id="pan" name="pan"></div>
+          <div class="field"><label for="aadhaar">Aadhaar number</label><input id="aadhaar" name="aadhaar"></div>
+        </div>
+        <div class="grid" style="margin-top:14px">
+          <div class="field">
+            <div class="label">KYC status</div>
+            <label class="choice"><input type="radio" name="kyc_status" value="Pending"> Pending</label>
+            <label class="choice"><input type="radio" name="kyc_status" value="Completed"> Completed</label>
+          </div>
+          <div class="field">
+            <div class="label">Account services</div>
+            <label class="choice"><input type="checkbox" name="services" value="Debit Card"> Debit Card</label>
+            <label class="choice"><input type="checkbox" name="services" value="Cheque Book"> Cheque Book</label>
+            <label class="choice"><input type="checkbox" name="services" value="Net Banking"> Net Banking</label>
+            <label class="choice"><input type="checkbox" name="services" value="SMS Alerts"> SMS Alerts</label>
+          </div>
+          <div class="field">
+            <div class="label" id="lbl-nominee-rel">Nominee relationship (custom dropdown)</div>
+            <button type="button" id="relBtn" class="pill" style="width:100%;border-radius:10px;text-align:left;padding:11px 12px" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lbl-nominee-rel relBtn">Select relationship</button>
+            <div id="relList" class="listbox hidden" role="listbox" aria-labelledby="lbl-nominee-rel">
+              <div role="option" data-value="Father">Father</div>
+              <div role="option" data-value="Mother">Mother</div>
+              <div role="option" data-value="Spouse">Spouse</div>
+              <div role="option" data-value="Brother">Brother</div>
+              <div role="option" data-value="Sister">Sister</div>
+              <div role="option" data-value="Other">Other</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Nominee details</h2>
+        <p class="sub">Optional nominee info.</p>
+        <div class="grid">
+          <div class="field"><label for="nomineeName">Nominee name</label><input id="nomineeName" name="nominee_name"></div>
+          <div class="field"><label for="nomineeDob">Nominee date of birth</label><input id="nomineeDob" name="nominee_dob" type="date"></div>
+          <div class="field"><label for="nomineePhone">Nominee phone</label><input id="nomineePhone" name="nominee_phone" type="tel"></div>
+          <div class="field"><label for="nomineeAddr">Nominee address</label><textarea id="nomineeAddr" name="nominee_address"></textarea></div>
+        </div>
+        <div class="hp" aria-hidden="true"><label for="hp">Website</label><input id="hp" name="website" tabindex="-1" autocomplete="off"></div>
+        <div class="actions">
+          <button type="submit" class="btn">Submit KYC</button>
+          <button type="reset" class="btn secondary" id="resetBtn">Reset</button>
+        </div>
+        <div class="status" id="status"></div>
+      </section>
+    </form>
+  </div>
+  <script>
+    (function(){
+      const byId=(id)=>document.getElementById(id);
+      const btn=byId('relBtn'), list=byId('relList'), status=byId('status');
+      btn.addEventListener('click',()=>{const open=btn.getAttribute('aria-expanded')==='true'; btn.setAttribute('aria-expanded',String(!open)); list.classList.toggle('hidden',open);});
+      list.querySelectorAll('[role="option"]').forEach(opt=>opt.addEventListener('click',()=>{list.querySelectorAll('[role="option"]').forEach(o=>o.removeAttribute('aria-selected')); opt.setAttribute('aria-selected','true'); btn.textContent=opt.textContent.trim(); btn.setAttribute('aria-expanded','false'); list.classList.add('hidden');}));
+      document.addEventListener('click',(e)=>{if(!list.contains(e.target)&&e.target!==btn){btn.setAttribute('aria-expanded','false'); list.classList.add('hidden');}});
+      byId('bankForm').addEventListener('submit',(e)=>{e.preventDefault(); const n=[...new FormData(e.target).entries()].filter(([,v])=>String(v).trim()).length; status.textContent='Submitted (demo). Captured '+n+' values.';});
+      byId('resetBtn').addEventListener('click',()=>setTimeout(()=>{status.textContent='Form reset.'; btn.textContent='Select relationship'; btn.setAttribute('aria-expanded','false'); list.classList.add('hidden'); list.querySelectorAll('[role="option"]').forEach(o=>o.removeAttribute('aria-selected'));},0));
+    })();
+  </script>
+</body>
+</html>

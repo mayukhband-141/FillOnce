@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FillOnce Eval - Daily Forms Mega Pack</title>
+  <style>
+    :root{--bg:#f6f8fb;--card:#fff;--ink:#1a2433;--muted:#657487;--line:#dbe4ef;--brand:#2563eb;--brand2:#0f766e}
+    *{box-sizing:border-box} body{margin:0;font:15px/1.5 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#eaf1ff 0,#f6f8fb 260px)}
+    .wrap{max-width:1180px;margin:28px auto;padding:0 18px 50px}
+    .hero{background:linear-gradient(135deg,#1d4ed8,#0f766e);color:#fff;padding:28px;border-radius:20px;box-shadow:0 10px 28px rgba(29,78,216,.18);margin-bottom:18px}
+    .hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:0;opacity:.95;max-width:900px}
+    .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0}
+    .tab{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.12);color:#fff;padding:10px 14px;border-radius:999px;font:inherit;font-weight:600;cursor:pointer}
+    .tab[aria-selected="true"]{background:#fff;color:#17345f}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0;box-shadow:0 4px 14px rgba(20,30,50,.04)}
+    h2{margin:0 0 4px;font-size:20px}.sub{margin:0 0 16px;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 16px}
+    label,.label{display:block;font-weight:600;margin-bottom:6px;font-size:14px}
+    input,select,textarea{width:100%;padding:11px 12px;border:1px solid #cbd8e8;border-radius:10px;font:inherit;background:#fff}
+    textarea{min-height:90px;resize:vertical}
+    input:focus,select:focus,textarea:focus,button:focus-visible{outline:none;border-color:#7aa7f2;box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+    .choice{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:500}.choice input{width:auto;margin-top:3px}
+    .row{display:flex;gap:10px 16px;flex-wrap:wrap;align-items:center}
+    .pills{display:flex;flex-wrap:wrap;gap:8px}
+    .pill{border:1px solid #bfd0e8;background:#fff;padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+    .pill[aria-pressed="true"],.pill[aria-checked="true"]{background:#17345f;color:#fff;border-color:#17345f}
+    .listbox{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px;max-height:220px;overflow:auto;box-shadow:0 10px 24px rgba(0,0,0,.08)}
+    .listbox [role=option]{padding:9px 10px;border-radius:8px;cursor:pointer}.listbox [role=option]:hover,.listbox [role=option][aria-selected=true]{background:#eef5ff}
+    .hidden{display:none!important}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .btn{border:1px solid var(--brand);background:var(--brand);color:#fff;padding:11px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+    .btn.secondary{background:#fff;color:var(--ink);border-color:#bfd0e8}
+    .status{margin-top:10px;font-size:13px;color:var(--muted);min-height:20px;white-space:pre-wrap}
+    .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Daily Forms Mega Pack</h1>
+      <p>One page, many real-world forms: contact, delivery/address, job application, support ticket, event registration, and account/profile. Built to stress FillOnce field detection and filling across common daily scenarios.</p>
+      <div class="tabs" role="tablist" aria-label="Daily forms">
+        <button class="tab" role="tab" aria-selected="true" aria-controls="p-contact" id="t-contact" data-tab="contact">Contact</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="p-delivery" id="t-delivery" data-tab="delivery">Delivery</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="p-job" id="t-job" data-tab="job">Job Apply</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="p-support" id="t-support" data-tab="support">Support Ticket</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="p-event" id="t-event" data-tab="event">Event Signup</button>
+        <button class="tab" role="tab" aria-selected="false" aria-controls="p-account" id="t-account" data-tab="account">Account/Profile</button>
+      </div>
+    </div>
+
+    <!-- CONTACT -->
+    <section class="panel" id="p-contact" role="tabpanel" aria-labelledby="t-contact">
+      <div class="card">
+        <h2>Contact / Enquiry form</h2>
+        <p class="sub">Basic daily lead form.</p>
+        <form id="f-contact">
+          <div class="grid">
+            <div class="field"><label for="c_name">Full name</label><input id="c_name" name="full_name" autocomplete="name"></div>
+            <div class="field"><label for="c_email">Email</label><input id="c_email" name="email" type="email" autocomplete="email"></div>
+            <div class="field"><label for="c_phone">Phone number</label><input id="c_phone" name="phone" type="tel" autocomplete="tel"></div>
+            <div class="field"><label for="c_company">Company</label><input id="c_company" name="company" autocomplete="organization"></div>
+            <div class="field"><label for="c_city">City</label><input id="c_city" name="city" autocomplete="address-level2"></div>
+            <div class="field"><label for="c_subject">Subject</label><input id="c_subject" name="subject"></div>
+          </div>
+          <div class="grid" style="margin-top:14px">
+            <div class="field"><label for="c_topic">Topic</label><select id="c_topic" name="topic"><option value="">Select</option><option>Sales</option><option>Support</option><option>Partnership</option><option>Other</option></select></div>
+            <div class="field">
+              <div class="label">Preferred contact method</div>
+              <label class="choice"><input type="radio" name="contact_method" value="Email"> Email</label>
+              <label class="choice"><input type="radio" name="contact_method" value="Phone"> Phone</label>
+              <label class="choice"><input type="radio" name="contact_method" value="WhatsApp"> WhatsApp</label>
+            </div>
+            <div class="field"><label for="c_msg">Message</label><textarea id="c_msg" name="message"></textarea></div>
+          </div>
+          <div class="actions"><button class="btn" type="submit">Send</button><button class="btn secondary" type="reset">Reset</button></div>
+          <div class="status" data-status></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- DELIVERY -->
+    <section class="panel hidden" id="p-delivery" role="tabpanel" aria-labelledby="t-delivery">
+      <div class="card">
+        <h2>Delivery / Shipping address form</h2>
+        <p class="sub">Common checkout/address fields.</p>
+        <form id="f-delivery">
+          <div class="grid">
+            <div class="field"><label for="d_name">Full name</label><input id="d_name" name="full_name" autocomplete="name"></div>
+            <div class="field"><label for="d_phone">Mobile number</label><input id="d_phone" name="phone" type="tel" autocomplete="tel"></div>
+            <div class="field"><label for="d_alt">Alternate phone</label><input id="d_alt" name="alt_phone" type="tel"></div>
+            <div class="field"><label for="d_email">Email</label><input id="d_email" name="email" type="email" autocomplete="email"></div>
+            <div class="field"><label for="d_addr1">Address line 1</label><input id="d_addr1" name="address1" autocomplete="address-line1"></div>
+            <div class="field"><label for="d_addr2">Address line 2</label><input id="d_addr2" name="address2" autocomplete="address-line2"></div>
+            <div class="field"><label for="d_landmark">Landmark</label><input id="d_landmark" name="landmark"></div>
+            <div class="field"><label for="d_city">City</label><input id="d_city" name="city" autocomplete="address-level2"></div>
+            <div class="field"><label for="d_state">State</label><input id="d_state" name="state" autocomplete="address-level1"></div>
+            <div class="field"><label for="d_pin">PIN code</label><input id="d_pin" name="postal_code" autocomplete="postal-code"></div>
+            <div class="field"><label for="d_country">Country</label><input id="d_country" name="country" autocomplete="country-name"></div>
+            <div class="field"><label for="d_type">Address type</label><select id="d_type" name="address_type"><option value="">Select</option><option>Home</option><option>Work</option><option>Other</option></select></div>
+          </div>
+          <div class="grid" style="margin-top:14px">
+            <div class="field">
+              <div class="label">Delivery time preference</div>
+              <div class="pills" data-pill-group="dtime">
+                <button type="button" class="pill" aria-pressed="false">Morning</button>
+                <button type="button" class="pill" aria-pressed="false">Afternoon</button>
+                <button type="button" class="pill" aria-pressed="false">Evening</button>
+              </div>
+            </div>
+            <div class="field">
+              <div class="label">Leave at door?</div>
+              <label class="choice"><input type="radio" name="leave_at_door" value="Yes"> Yes</label>
+              <label class="choice"><input type="radio" name="leave_at_door" value="No"> No</label>
+            </div>
+            <div class="field"><label for="d_note">Delivery instructions</label><textarea id="d_note" name="instructions"></textarea></div>
+          </div>
+          <div class="actions"><button class="btn" type="submit">Save address</button><button class="btn secondary" type="reset">Reset</button></div>
+          <div class="status" data-status></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- JOB -->
+    <section class="panel hidden" id="p-job" role="tabpanel" aria-labelledby="t-job">
+      <div class="card">
+        <h2>Job application (quick apply)</h2>
+        <p class="sub">Daily hiring form.</p>
+        <form id="f-job">
+          <div class="grid">
+            <div class="field"><label for="j_name">Full name</label><input id="j_name" name="full_name" autocomplete="name"></div>
+            <div class="field"><label for="j_email">Email</label><input id="j_email" name="email" type="email" autocomplete="email"></div>
+            <div class="field"><label for="j_phone">Phone</label><input id="j_phone" name="phone" type="tel" autocomplete="tel"></div>
+            <div class="field"><label for="j_city">Current city</label><input id="j_city" name="city"></div>
+            <div class="field"><label for="j_role">Role applied for</label><input id="j_role" name="role"></div>
+            <div class="field"><label for="j_company">Current company</label><input id="j_company" name="current_company"></div>
+            <div class="field"><label for="j_exp">Total experience (years)</label><input id="j_exp" name="experience_years" type="number" min="0" max="50"></div>
+            <div class="field"><label for="j_ctc">Current CTC</label><input id="j_ctc" name="current_ctc"></div>
+            <div class="field"><label for="j_ectc">Expected CTC</label><input id="j_ectc" name="expected_ctc"></div>
+            <div class="field"><label for="j_notice">Notice period</label><select id="j_notice" name="notice_period"><option value="">Select</option><option>Immediate</option><option>15 days</option><option>30 days</option><option>60 days</option><option>90 days</option></select></div>
+            <div class="field"><label for="j_linkedin">LinkedIn URL</label><input id="j_linkedin" name="linkedin" type="url" placeholder="https://..."></div>
+            <div class="field"><label for="j_portfolio">Portfolio / GitHub</label><input id="j_portfolio" name="portfolio" type="url" placeholder="https://..."></div>
+          </div>
+          <div class="grid" style="margin-top:14px">
+            <div class="field">
+              <div class="label">Work mode preference</div>
+              <label class="choice"><input type="radio" name="work_mode" value="Remote"> Remote</label>
+              <label class="choice"><input type="radio" name="work_mode" value="Hybrid"> Hybrid</label>
+              <label class="choice"><input type="radio" name="work_mode" value="On-site"> On-site</label>
+            </div>
+            <div class="field">
+              <div class="label">Skills</div>
+              <label class="choice"><input type="checkbox" name="skills" value="JavaScript"> JavaScript</label>
+              <label class="choice"><input type="checkbox" name="skills" value="Python"> Python</label>
+              <label class="choice"><input type="checkbox" name="skills" value="SQL"> SQL</label>
+              <label class="choice"><input type="checkbox" name="skills" value="React"> React</label>
+            </div>
+            <div class="field"><label for="j_cover">Why should we hire you?</label><textarea id="j_cover" name="cover_note"></textarea></div>
+          </div>
+          <div class="actions"><button class="btn" type="submit">Apply</button><button class="btn secondary" type="reset">Reset</button></div>
+          <div class="status" data-status></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- SUPPORT -->
+    <section class="panel hidden" id="p-support" role="tabpanel" aria-labelledby="t-support">
+      <div class="card">
+        <h2>Customer support ticket</h2>
+        <p class="sub">Daily helpdesk form.</p>
+        <form id="f-support">
+          <div class="grid">
+            <div class="field"><label for="s_name">Full name</label><input id="s_name" name="full_name" autocomplete="name"></div>
+            <div class="field"><label for="s_email">Email</label><input id="s_email" name="email" type="email"></div>
+            <div class="field"><label for="s_phone">Phone</label><input id="s_phone" name="phone" type="tel"></div>
+            <div class="field"><label for="s_order">Order / Ticket ID</label><input id="s_order" name="order_id"></div>
+            <div class="field"><label for="s_product">Product / Service</label><input id="s_product" name="product"></div>
+            <div class="field"><label for="s_category">Issue category</label><select id="s_category" name="category"><option value="">Select</option><option>Billing</option><option>Delivery</option><option>Technical</option><option>Account</option><option>Other</option></select></div>
+            <div class="field"><label for="s_priority">Priority</label><select id="s_priority" name="priority"><option value="">Select</option><option>Low</option><option>Medium</option><option>High</option><option>Urgent</option></select></div>
+            <div class="field">
+              <div class="label" id="lbl-s-channel">Preferred reply channel (custom dropdown)</div>
+              <button type="button" id="s_channelBtn" class="pill" style="width:100%;border-radius:10px;text-align:left;padding:11px 12px" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lbl-s-channel s_channelBtn">Select channel</button>
+              <div id="s_channelList" class="listbox hidden" role="listbox" aria-labelledby="lbl-s-channel">
+                <div role="option" data-value="Email">Email</div>
+                <div role="option" data-value="Phone call">Phone call</div>
+                <div role="option" data-value="WhatsApp">WhatsApp</div>
+              </div>
+            </div>
+          </div>
+          <div class="grid" style="margin-top:14px">
+            <div class="field"><label for="s_subject">Subject</label><input id="s_subject" name="subject"></div>
+            <div class="field"><label for="s_desc">Issue description</label><textarea id="s_desc" name="description"></textarea></div>
+            <div class="field">
+              <div class="label">Issue type</div>
+              <label class="choice"><input type="radio" name="issue_type" value="Question"> Question</label>
+              <label class="choice"><input type="radio" name="issue_type" value="Problem"> Problem</label>
+              <label class="choice"><input type="radio" name="issue_type" value="Request"> Request</label>
+            </div>
+          </div>
+          <div class="actions"><button class="btn" type="submit">Submit ticket</button><button class="btn secondary" type="reset">Reset</button></div>
+          <div class="status" data-status></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- EVENT -->
+    <section class="panel hidden" id="p-event" role="tabpanel" aria-labelledby="t-event">
+      <div class="card">
+        <h2>Event / webinar registration</h2>
+        <p class="sub">Daily signup form.</p>
+        <form id="f-event">
+          <div class="grid">
+            <div class="field"><label for="e_name">Full name</label><input id="e_name" name="full_name" autocomplete="name"></div>
+            <div class="field"><label for="e_email">Email</label><input id="e_email" name="email" type="email"></div>
+            <div class="field"><label for="e_phone">Phone</label><input id="e_phone" name="phone" type="tel"></div>
+            <div class="field"><label for="e_org">Organization</label><input id="e_org" name="organization"></div>
+            <div class="field"><label for="e_role">Job title</label><input id="e_role" name="job_title"></div>
+            <div class="field"><label for="e_city">City</label><input id="e_city" name="city"></div>
+            <div class="field"><label for="e_country">Country</label><input id="e_country" name="country"></div>
+            <div class="field">
+              <label id="lbl-e-session" for="e_session">Session (searchable combobox)</label>
+              <input id="e_session" role="combobox" aria-expanded="false" aria-controls="e_sessionList" aria-autocomplete="list" autocomplete="off" placeholder="Type to search...">
+              <div id="e_sessionList" class="listbox hidden" role="listbox" aria-labelledby="lbl-e-session"></div>
+            </div>
+          </div>
+          <div class="grid" style="margin-top:14px">
+            <div class="field">
+              <div class="label">Attendance mode</div>
+              <label class="choice"><input type="radio" name="attendance" value="In-person"> In-person</label>
+              <label class="choice"><input type="radio" name="attendance" value="Virtual"> Virtual</label>
+            </div>
+            <div class="field">
+              <div class="label">Topics of interest</div>
+              <label class="choice"><input type="checkbox" name="topics" value="AI"> AI</label>
+              <label class="choice"><input type="checkbox" name="topics" value="Web"> Web</label>
+              <label class="choice"><input type="checkbox" name="topics" value="Cloud"> Cloud</label>
+              <label class="choice"><input type="checkbox" name="topics" value="Security"> Security</label>
+            </div>
+            <div class="field">
+              <div class="label">T-shirt size (pills)</div>
+              <div class="pills" data-pill-group="tsize">
+                <button type="button" class="pill" aria-pressed="false">S</button>
+                <button type="button" class="pill" aria-pressed="false">M</button>
+                <button type="button" class="pill" aria-pressed="false">L</button>
+                <button type="button" class="pill" aria-pressed="false">XL</button>
+              </div>
+            </div>
+          </div>
+          <div class="actions"><button class="btn" type="submit">Register</button><button class="btn secondary" type="reset">Reset</button></div>
+          <div class="status" data-status></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ACCOUNT -->
+    <section class="panel hidden" id="p-account" role="tabpanel" aria-labelledby="t-account">
+      <div class="card">
+        <h2>Account / Profile update</h2>
+        <p class="sub">Daily profile/settings style fields (sensitive ones included for detection behavior).</p>
+        <form id="f-account">
+          <div class="grid">
+            <div class="field"><label for="a_username">Username</label><input id="a_username" name="username" autocomplete="username"></div>
+            <div class="field"><label for="a_name">Display name</label><input id="a_name" name="display_name" autocomplete="name"></div>
+            <div class="field"><label for="a_email">Email</label><input id="a_email" name="email" type="email" autocomplete="email"></div>
+            <div class="field"><label for="a_phone">Phone</label><input id="a_phone" name="phone" type="tel" autocomplete="tel"></div>
+            <div class="field"><label for="a_dob">Date of birth</label><input id="a_dob" name="dob" type="date"></div>
+            <div class="field"><label for="a_gender">Gender</label><select id="a_gender" name="gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option><option>Prefer not to say</option></select></div>
+            <div class="field"><label for="a_city">City</label><input id="a_city" name="city"></div>
+            <div class="field"><label for="a_country">Country</label><input id="a_country" name="country"></div>
+            <div class="field"><label for="a_website">Website</label><input id="a_website" name="website" type="url"></div>
+            <div class="field"><label for="a_bio">Bio</label><textarea id="a_bio" name="bio"></textarea></div>
+          </div>
+          <div class="grid" style="margin-top:14px">
+            <div class="field"><label for="a_pwd">New password (sensitive)</label><input id="a_pwd" name="new_password" type="password" autocomplete="new-password"></div>
+            <div class="field"><label for="a_pwd2">Confirm password (sensitive)</label><input id="a_pwd2" name="confirm_password" type="password" autocomplete="new-password"></div>
+            <div class="field">
+              <div class="label">Two-factor authentication</div>
+              <label class="choice"><input type="radio" name="twofa" value="Enabled"> Enabled</label>
+              <label class="choice"><input type="radio" name="twofa" value="Disabled"> Disabled</label>
+            </div>
+            <div class="field">
+              <div class="label">Notifications</div>
+              <label class="choice"><input type="checkbox" name="notif" value="Email"> Email</label>
+              <label class="choice"><input type="checkbox" name="notif" value="SMS"> SMS</label>
+              <label class="choice"><input type="checkbox" name="notif" value="Push"> Push</label>
+            </div>
+          </div>
+          <div class="hp" aria-hidden="true"><label for="a_hp">Leave blank</label><input id="a_hp" name="hp_field" tabindex="-1" autocomplete="off"></div>
+          <div class="actions"><button class="btn" type="submit">Save profile</button><button class="btn secondary" type="reset">Reset</button></div>
+          <div class="status" data-status></div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    (function () {
+      const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+      const panels = Array.from(document.querySelectorAll('.panel'));
+      function show(name) {
+        tabs.forEach(t => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
+        panels.forEach(p => p.classList.toggle('hidden', p.id !== 'p-' + name));
+      }
+      tabs.forEach(t => t.addEventListener('click', () => show(t.dataset.tab)));
+
+      // pill groups
+      document.querySelectorAll('[data-pill-group]').forEach(group => {
+        group.querySelectorAll('.pill').forEach(btn => btn.addEventListener('click', () => {
+          group.querySelectorAll('.pill').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+        }));
+      });
+
+      // support custom dropdown
+      function wireListbox(btnId, listId) {
+        const btn = document.getElementById(btnId), list = document.getElementById(listId);
+        btn.addEventListener('click', () => { const o = btn.getAttribute('aria-expanded') === 'true'; btn.setAttribute('aria-expanded', String(!o)); list.classList.toggle('hidden', o); });
+        list.querySelectorAll('[role="option"]').forEach(opt => opt.addEventListener('click', () => {
+          list.querySelectorAll('[role="option"]').forEach(o => o.removeAttribute('aria-selected'));
+          opt.setAttribute('aria-selected', 'true'); btn.textContent = opt.textContent.trim(); btn.setAttribute('aria-expanded', 'false'); list.classList.add('hidden');
+        }));
+        document.addEventListener('click', (e) => { if (!list.contains(e.target) && e.target !== btn) { btn.setAttribute('aria-expanded', 'false'); list.classList.add('hidden'); } });
+        return { btn, list };
+      }
+      const supportDD = wireListbox('s_channelBtn', 's_channelList');
+
+      // event combobox
+      (function(){
+        const input = document.getElementById('e_session');
+        const list = document.getElementById('e_sessionList');
+        const opts = ['Keynote: Building Reliable AI', 'Workshop: Browser Extensions', 'Panel: Career in Tech', 'Hands-on: Web Security Basics', 'Talk: Cloud on a Budget', 'Networking Roundtable'];
+        function render(filter) {
+          const q = String(filter || '').toLowerCase();
+          const items = opts.filter(o => !q || o.toLowerCase().includes(q));
+          list.innerHTML = '';
+          items.forEach(name => {
+            const el = document.createElement('div'); el.setAttribute('role','option'); el.textContent = name;
+            el.addEventListener('mousedown', (e) => { e.preventDefault(); pick(name); });
+            list.appendChild(el);
+          });
+          const open = items.length > 0; list.classList.toggle('hidden', !open); input.setAttribute('aria-expanded', String(open));
+        }
+        function pick(name){ input.value=name; list.classList.add('hidden'); input.setAttribute('aria-expanded','false'); input.dispatchEvent(new Event('input',{bubbles:true})); input.dispatchEvent(new Event('change',{bubbles:true})); }
+        input.addEventListener('focus', () => render(input.value));
+        input.addEventListener('input', () => render(input.value));
+        document.addEventListener('click', (e) => { if (!list.contains(e.target) && e.target !== input) { list.classList.add('hidden'); input.setAttribute('aria-expanded','false'); } });
+      })();
+
+      // generic submit/reset status
+      document.querySelectorAll('form').forEach(form => {
+        const status = form.querySelector('[data-status]');
+        form.addEventListener('submit', (e) => { e.preventDefault(); const n = [...new FormData(form).entries()].filter(([,v]) => String(v).trim()).length; status.textContent = 'Submitted (demo). Captured ' + n + ' values.'; });
+        form.addEventListener('reset', () => setTimeout(() => { status.textContent = 'Form reset.'; }, 0));
+      });
+      // reset special widgets on support reset
+      document.getElementById('f-support').addEventListener('reset', () => setTimeout(() => { supportDD.btn.textContent='Select channel'; supportDD.btn.setAttribute('aria-expanded','false'); supportDD.list.classList.add('hidden'); supportDD.list.querySelectorAll('[role="option"]').forEach(o=>o.removeAttribute('aria-selected')); }, 0));
+      // reset pills on any reset
+      document.querySelectorAll('form').forEach(form => form.addEventListener('reset', () => setTimeout(() => { form.querySelectorAll('.pill[aria-pressed]').forEach(b=>b.setAttribute('aria-pressed','false')); form.querySelectorAll('[aria-selected]').forEach(o=>o.removeAttribute('aria-selected')); }, 0)));
+    })();
+  </script>
+</body>
+</html>
