@@ -5,7 +5,8 @@
   window.__fillonce = true;
 
   const AFF = window.AFF;
-  const HOST = location.hostname.toLowerCase();
+  // Use hostname for normal URLs; fall back to a stable key for file:// and other schemes.
+  const HOST = location.hostname.toLowerCase() || (location.protocol === 'file:' ? 'local-file' : location.protocol.replace(':', '').toLowerCase() || 'unknown');
   const CROSS_FRAME = AFF.isCrossOriginFrame ? AFF.isCrossOriginFrame() : false;
   const SUBMITISH = /submit|save|continue|next|register|sign ?up|checkout|pay|place order|send|apply|book|proceed|confirm|update|create|join|finish|done|enroll|subscribe/i;
 

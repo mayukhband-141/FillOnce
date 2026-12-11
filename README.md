@@ -11,7 +11,7 @@ Works in Chrome, Edge, Brave, and other Chromium browsers (Manifest V3, Chrome 1
 3. Click **Load unpacked** and pick the `fillonce` folder.
 4. Pin the toolbar icon. Serve `demo/` over HTTP (for example `python -m http.server 8000` inside `demo/`), fill `http://localhost:8000/demo-form.html`, press Submit, then open `http://127.0.0.1:8000/demo-form-2.html` to test cross-domain autofill.
 
-Content scripts only run on `http(s)` pages, so opening the demo as a `file://` URL will not work.
+Content scripts run on all URLs (including `file://`). Browser-internal pages like `chrome://` / `edge://` still cannot be scripted by extensions.
 
 ## How it works
 

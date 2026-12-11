@@ -17,7 +17,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*"],
+      "matches": ["<all_urls>"],
       "js": ["src/fields.js", "src/content.js"],
       "all_frames": true,
       "run_at": "document_idle"

@@ -5,7 +5,13 @@
   async function init() {
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
     tab = tabs[0] || null;
-    try { const u = new URL(tab.url); host = /^https?:$/.test(u.protocol) ? u.hostname.toLowerCase() : ''; } catch (e) { host = ''; }
+    try {
+      const u = new URL(tab && tab.url || '');
+      const scheme = u.protocol.replace(':', '').toLowerCase();
+      // Only block browser-internal pages where extensions cannot run.
+      const blocked = /^(chrome|edge|about|devtools|chrome-extension|moz-extension|view-source|brave|opera)$/.test(scheme);
+      host = blocked ? '' : (u.hostname.toLowerCase() || (scheme === 'file' ? 'local-file' : scheme));
+    } catch (e) { host = ''; }
     await refresh();
   }
 
@@ -15,8 +21,8 @@
     $('lockedCard').classList.toggle('hidden', !st.locked);
     $('mainCard').classList.toggle('hidden', st.locked);
 
-    $('host').textContent = host || 'This page can’t be filled';
-    $('hostNote').textContent = !host ? 'Browser pages and files are off limits.' :
+        $('host').textContent = host || "This page can't be filled";
+    $('hostNote').textContent = !host ? 'Browser-internal pages are off limits (extensions cannot run there).' :
       (!st.settings.enabled ? 'FillOnce is switched off.' : (st.siteDisabled ? 'Disabled on this site.' : 'Active on this site'));
     $('siteSwitch').checked = !!host && !st.siteDisabled;
     $('siteSwitch').disabled = !host;
