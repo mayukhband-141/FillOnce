@@ -1,0 +1,556 @@
+﻿    <!-- TAB 1: PERSONAL -->
+    <section class="panel active" role="tabpanel" id="tab-personal" aria-labelledby="t-personal">
+      <form id="form-personal">
+        <div class="section">Identity</div>
+        <div class="grid">
+          <div class="field"><label for="p_first">First Name</label><input id="p_first" name="first_name" autocomplete="given-name" placeholder="First name"></div>
+          <div class="field"><label for="p_middle">Middle Name</label><input id="p_middle" name="middle_name" autocomplete="additional-name"></div>
+          <div class="field"><label for="p_last">Last Name</label><input id="p_last" name="last_name" autocomplete="family-name"></div>
+          <div class="field"><label for="p_full">Full Name</label><input id="p_full" name="full_name" autocomplete="name"></div>
+          <div class="field"><label for="p_email">Email address</label><input id="p_email" name="email" type="email" autocomplete="email"></div>
+          <div class="field"><label for="p_phone">Mobile Number</label><input id="p_phone" name="phone" type="tel" autocomplete="tel" placeholder="+91 98765 43210"></div>
+          <div class="field"><label for="p_dob">Date of Birth</label><input id="p_dob" name="dob" type="date"></div>
+          <div class="field"><label for="p_gender_sel">Gender (select)</label>
+            <select id="p_gender_sel" name="gender">
+              <option value="">Select gender</option><option>Male</option><option>Female</option><option>Non-binary</option><option>Prefer not to say</option>
+            </select>
+          </div>
+          <div class="field"><label for="p_nationality">Nationality</label><input id="p_nationality" name="nationality"></div>
+          <div class="field"><label for="p_lang">Preferred language</label><input id="p_lang" name="preferred_language" list="langList" placeholder="Type or pick">
+            <datalist id="langList"><option value="English"><option value="Hindi"><option value="Bengali"><option value="Tamil"><option value="Marathi"></datalist>
+          </div>
+          <div class="field"><label for="p_website">Website / Portfolio</label><input id="p_website" name="website" type="url" placeholder="https://..."></div>
+          <div class="field"><label for="p_linkedin">LinkedIn URL</label><input id="p_linkedin" name="linkedin" type="url"></div>
+        </div>
+
+        <div class="section">Radio / Checkbox / Switch</div>
+        <div class="grid">
+          <div class="field">
+            <div class="label">Gender (radio group)</div>
+            <label class="choice"><input type="radio" name="gender_radio" value="Male"> Male</label>
+            <label class="choice"><input type="radio" name="gender_radio" value="Female"> Female</label>
+            <label class="choice"><input type="radio" name="gender_radio" value="Other"> Other</label>
+          </div>
+          <div class="field">
+            <div class="label">Marital status (radio)</div>
+            <label class="choice"><input type="radio" name="marital_status" value="Single"> Single</label>
+            <label class="choice"><input type="radio" name="marital_status" value="Married"> Married</label>
+            <label class="choice"><input type="radio" name="marital_status" value="Prefer not to say"> Prefer not to say</label>
+          </div>
+          <div class="field">
+            <div class="label">Contact preference (checkbox group)</div>
+            <label class="choice"><input type="checkbox" name="contact_pref" value="Email"> Email</label>
+            <label class="choice"><input type="checkbox" name="contact_pref" value="Phone"> Phone</label>
+            <label class="choice"><input type="checkbox" name="contact_pref" value="WhatsApp"> WhatsApp</label>
+          </div>
+          <div class="field">
+            <div class="label">Toggles</div>
+            <label class="choice"><input type="checkbox" name="relocate" role="switch" aria-checked="false"> Willing to relocate</label>
+            <label class="choice"><input type="checkbox" name="remote_work"> Open to remote work</label>
+            <label class="choice"><input type="checkbox" name="driving_license"> Have driving license</label>
+          </div>
+        </div>
+
+        <div class="section">Password (should NOT be learned/filled by FillOnce)</div>
+        <div class="grid">
+          <div class="field"><label for="p_pass">Password</label><input id="p_pass" type="password" name="password" autocomplete="new-password"></div>
+          <div class="field"><label for="p_pass2">Confirm password</label><input id="p_pass2" type="password" name="confirm_password"></div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn">Save / Submit</button>
+          <button type="button" class="btn secondary" data-reset="form-personal">Reset</button>
+          <span class="mini">Tip: fill + submit to teach FillOnce, then reload and test autofill.</span>
+        </div>
+        <div class="out" id="out-personal"></div>
+      </form>
+    </section>
+    <!-- TAB 2: WORK & EDUCATION -->
+    <section class="panel" role="tabpanel" id="tab-work" aria-labelledby="t-work">
+      <form id="form-work">
+        <div class="section">Work</div>
+        <div class="grid">
+          <div class="field"><label for="w_company">Company / Organization</label><input id="w_company" name="company" autocomplete="organization"></div>
+          <div class="field"><label for="w_title">Job title / Role</label><input id="w_title" name="job_title" autocomplete="organization-title" placeholder="e.g. Student / Developer"></div>
+          <div class="field"><label for="w_dept">Department</label><input id="w_dept" name="department"></div>
+          <div class="field"><label for="w_exp">Years of experience</label><input id="w_exp" name="experience_years" type="number" min="0" max="60"></div>
+          <div class="field"><label for="w_salary">Current CTC / Salary</label><input id="w_salary" name="salary" placeholder="Optional"></div>
+          <div class="field"><label for="w_notice">Notice period</label>
+            <select id="w_notice" name="notice_period">
+              <option value="">Select</option><option>Immediate</option><option>15 days</option><option>30 days</option><option>60 days</option><option>90 days</option>
+            </select>
+          </div>
+          <div class="field"><label for="w_work_auth">Work authorization</label><input id="w_work_auth" name="work_authorization" placeholder="e.g. Indian citizen"></div>
+          <div class="field"><label for="w_location">Preferred work location</label><input id="w_location" name="preferred_location"></div>
+        </div>
+
+        <div class="section">Education</div>
+        <div class="grid">
+          <div class="field"><label for="e_college">College / University</label><input id="e_college" name="college"></div>
+          <div class="field"><label for="e_degree">Degree</label><input id="e_degree" name="degree" placeholder="B.Sc / B.Tech / M.Tech ..."></div>
+          <div class="field"><label for="e_course">Course / Program</label><input id="e_course" name="course"></div>
+          <div class="field"><label for="e_branch">Branch / Major</label><input id="e_branch" name="branch"></div>
+          <div class="field"><label for="e_roll">Roll number</label><input id="e_roll" name="roll_number"></div>
+          <div class="field"><label for="e_reg">Registration number</label><input id="e_reg" name="registration_number"></div>
+          <div class="field"><label for="e_grad">Graduation year</label><input id="e_grad" name="graduation_year" type="number" min="1990" max="2035"></div>
+          <div class="field"><label for="e_cgpa">CGPA / Percentage</label><input id="e_cgpa" name="cgpa"></div>
+        </div>
+
+        <div class="section">Profiles / Links</div>
+        <div class="grid">
+          <div class="field"><label for="w_github">GitHub profile</label><input id="w_github" name="github" type="url" placeholder="https://github.com/..."></div>
+          <div class="field"><label for="w_portfolio">Portfolio URL</label><input id="w_portfolio" name="portfolio" type="url"></div>
+          <div class="field"><label for="w_skills">Primary skills (comma separated)</label><input id="w_skills" name="skills_text" placeholder="JavaScript, Python, SQL"></div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn">Save / Submit</button>
+          <button type="button" class="btn secondary" data-reset="form-work">Reset</button>
+        </div>
+        <div class="out" id="out-work"></div>
+      </form>
+    </section>
+    <!-- TAB 3: CHOICES & CUSTOM WIDGETS -->
+    <section class="panel" role="tabpanel" id="tab-choices" aria-labelledby="t-choices">
+      <form id="form-choices">
+        <div class="section">Native Selects</div>
+        <div class="grid">
+          <div class="field"><label for="c_country">Country</label>
+            <select id="c_country" name="country">
+              <option value="">Select country</option>
+              <option>India</option><option>United States</option><option>United Kingdom</option><option>Canada</option><option>Australia</option><option>Germany</option><option>Singapore</option>
+            </select>
+          </div>
+          <div class="field"><label for="c_state">State / Province</label>
+            <select id="c_state" name="state">
+              <option value="">Select state</option>
+              <option>West Bengal</option><option>Karnataka</option><option>Maharashtra</option><option>Delhi</option><option>Tamil Nadu</option><option>Uttar Pradesh</option><option>California</option><option>Texas</option>
+            </select>
+          </div>
+          <div class="field"><label for="c_city_sel">City (select)</label>
+            <select id="c_city_sel" name="city_select">
+              <option value="">Select city</option>
+              <option>Kolkata</option><option>Bengaluru</option><option>Mumbai</option><option>New Delhi</option><option>Chennai</option><option>Pune</option><option>Hyderabad</option>
+            </select>
+          </div>
+          <div class="field"><label for="c_phone_code">Phone country code</label>
+            <select id="c_phone_code" name="phone_country_code">
+              <option value="">Code</option>
+              <option value="+91">+91 (India)</option><option value="+1">+1 (US/Canada)</option><option value="+44">+44 (UK)</option><option value="+61">+61 (Australia)</option><option value="+65">+65 (Singapore)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="section">Custom Listbox Dropdowns (ARIA)</div>
+        <div class="grid">
+          <div class="field">
+            <div class="label" id="lbl-cust-country">Country (custom listbox)</div>
+            <button type="button" class="trigger" id="dd-country-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lbl-cust-country dd-country-btn" style="width:100%;padding:10px 11px;border:1px solid #c8cfdd;border-radius:10px;background:#fff;font:inherit;text-align:left;cursor:pointer;">Select country</button>
+            <div class="dropdown hidden" role="listbox" id="dd-country-list" aria-labelledby="lbl-cust-country">
+              <div role="option" data-value="India">India</div>
+              <div role="option" data-value="United States">United States</div>
+              <div role="option" data-value="United Kingdom">United Kingdom</div>
+              <div role="option" data-value="Canada">Canada</div>
+              <div role="option" data-value="Germany">Germany</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label" id="lbl-cust-state">State (custom listbox)</div>
+            <button type="button" class="trigger" id="dd-state-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lbl-cust-state dd-state-btn" style="width:100%;padding:10px 11px;border:1px solid #c8cfdd;border-radius:10px;background:#fff;font:inherit;text-align:left;cursor:pointer;">Select state</button>
+            <div class="dropdown hidden" role="listbox" id="dd-state-list" aria-labelledby="lbl-cust-state">
+              <div role="option" data-value="West Bengal">West Bengal</div>
+              <div role="option" data-value="Karnataka">Karnataka</div>
+              <div role="option" data-value="Maharashtra">Maharashtra</div>
+              <div role="option" data-value="Delhi">Delhi</div>
+              <div role="option" data-value="Tamil Nadu">Tamil Nadu</div>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="label" id="lbl-cust-city">City (custom listbox)</div>
+            <button type="button" class="trigger" id="dd-city-btn" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lbl-cust-city dd-city-btn" style="width:100%;padding:10px 11px;border:1px solid #c8cfdd;border-radius:10px;background:#fff;font:inherit;text-align:left;cursor:pointer;">Select city</button>
+            <div class="dropdown hidden" role="listbox" id="dd-city-list" aria-labelledby="lbl-cust-city">
+              <div role="option" data-value="Kolkata">Kolkata</div>
+              <div role="option" data-value="Bengaluru">Bengaluru</div>
+              <div role="option" data-value="Mumbai">Mumbai</div>
+              <div role="option" data-value="New Delhi">New Delhi</div>
+              <div role="option" data-value="Chennai">Chennai</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">ARIA Combobox (searchable)</div>
+        <div class="grid">
+          <div class="field combo-wrap">
+            <label id="lbl-combo-skill" for="combo-skill">Primary skill (combobox)</label>
+            <input id="combo-skill" role="combobox" aria-expanded="false" aria-controls="combo-skill-list" aria-autocomplete="list" autocomplete="off" placeholder="Type to search skills">
+            <div class="dropdown hidden" role="listbox" id="combo-skill-list" aria-labelledby="lbl-combo-skill"></div>
+          </div>
+          <div class="field combo-wrap">
+            <label id="lbl-combo-college" for="combo-college">College (combobox)</label>
+            <input id="combo-college" role="combobox" aria-expanded="false" aria-controls="combo-college-list" aria-autocomplete="list" autocomplete="off" placeholder="Type to search college">
+            <div class="dropdown hidden" role="listbox" id="combo-college-list" aria-labelledby="lbl-combo-college"></div>
+          </div>
+          <div class="field combo-wrap">
+            <label id="lbl-combo-role" for="combo-role">Role (combobox)</label>
+            <input id="combo-role" role="combobox" aria-expanded="false" aria-controls="combo-role-list" aria-autocomplete="list" autocomplete="off" placeholder="Choose role">
+            <div class="dropdown hidden" role="listbox" id="combo-role-list" aria-labelledby="lbl-combo-role"></div>
+          </div>
+        </div>
+
+        <div class="section">Pills / Pressed Buttons</div>
+        <div class="grid">
+          <div class="field">
+            <div class="label" id="lbl-role-pills">Are you a student or working professional? (pills)</div>
+            <div class="row" aria-labelledby="lbl-role-pills">
+              <button type="button" class="pill" aria-pressed="false" data-group="rolepill">Student</button>
+              <button type="button" class="pill" aria-pressed="false" data-group="rolepill">Working Professional</button>
+              <button type="button" class="pill" aria-pressed="false" data-group="rolepill">Freelancer</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="label" id="lbl-workmode">Work mode (pills)</div>
+            <div class="row" aria-labelledby="lbl-workmode">
+              <button type="button" class="pill" aria-pressed="false" data-group="workmode">Remote</button>
+              <button type="button" class="pill" aria-pressed="false" data-group="workmode">Hybrid</button>
+              <button type="button" class="pill" aria-pressed="false" data-group="workmode">On-site</button>
+            </div>
+          </div>
+          <div class="field">
+            <div class="label" id="lbl-interests">Interests (multi pills)</div>
+            <div class="row" aria-labelledby="lbl-interests">
+              <button type="button" class="pill" aria-pressed="false" data-group="interests" data-multi="1">AI</button>
+              <button type="button" class="pill" aria-pressed="false" data-group="interests" data-multi="1">Web</button>
+              <button type="button" class="pill" aria-pressed="false" data-group="interests" data-multi="1">Mobile</button>
+              <button type="button" class="pill" aria-pressed="false" data-group="interests" data-multi="1">Data</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="section">Radio Groups</div>
+        <div class="grid">
+          <div class="field">
+            <div class="label">Preferred contact method</div>
+            <label class="choice"><input type="radio" name="contact_method" value="Email"> Email</label>
+            <label class="choice"><input type="radio" name="contact_method" value="Phone"> Phone</label>
+            <label class="choice"><input type="radio" name="contact_method" value="WhatsApp"> WhatsApp</label>
+          </div>
+          <div class="field">
+            <div class="label">Are you willing to relocate? (radio)</div>
+            <label class="choice"><input type="radio" name="relocate_radio" value="Yes"> Yes</label>
+            <label class="choice"><input type="radio" name="relocate_radio" value="No"> No</label>
+          </div>
+          <div class="field">
+            <div class="label">Highest education</div>
+            <label class="choice"><input type="radio" name="highest_education" value="High School"> High School</label>
+            <label class="choice"><input type="radio" name="highest_education" value="Bachelors"> Bachelors</label>
+            <label class="choice"><input type="radio" name="highest_education" value="Masters"> Masters</label>
+            <label class="choice"><input type="radio" name="highest_education" value="PhD"> PhD</label>
+          </div>
+        </div>
+
+        <div class="section">Checkbox Group</div>
+        <div class="grid">
+          <div class="field">
+            <div class="label">Skills (checkbox group)</div>
+            <label class="choice"><input type="checkbox" name="skillset" value="JavaScript"> JavaScript</label>
+            <label class="choice"><input type="checkbox" name="skillset" value="Python"> Python</label>
+            <label class="choice"><input type="checkbox" name="skillset" value="SQL"> SQL</label>
+            <label class="choice"><input type="checkbox" name="skillset" value="React"> React</label>
+            <label class="choice"><input type="checkbox" name="skillset" value="Node.js"> Node.js</label>
+          </div>
+          <div class="field">
+            <div class="label">Documents available</div>
+            <label class="choice"><input type="checkbox" name="docs" value="Resume"> Resume</label>
+            <label class="choice"><input type="checkbox" name="docs" value="Aadhaar"> Aadhaar</label>
+            <label class="choice"><input type="checkbox" name="docs" value="PAN"> PAN</label>
+            <label class="choice"><input type="checkbox" name="docs" value="Passport"> Passport</label>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn">Save / Submit</button>
+          <button type="button" class="btn secondary" data-reset="form-choices">Reset</button>
+        </div>
+        <div class="out" id="out-choices"></div>
+      </form>
+    </section>
+    <!-- TAB 4: ADDRESS & EXTRA -->
+    <section class="panel" role="tabpanel" id="tab-address" aria-labelledby="t-address">
+      <form id="form-address">
+        <div class="section">Address</div>
+        <div class="grid">
+          <div class="field"><label for="a1">Address line 1</label><input id="a1" name="address1" autocomplete="address-line1"></div>
+          <div class="field"><label for="a2">Address line 2</label><input id="a2" name="address2" autocomplete="address-line2"></div>
+          <div class="field"><label for="a_city">City / Town</label><input id="a_city" name="city" autocomplete="address-level2"></div>
+          <div class="field"><label for="a_state">State</label><input id="a_state" name="state" autocomplete="address-level1"></div>
+          <div class="field"><label for="a_zip">Postal / ZIP code</label><input id="a_zip" name="postal" autocomplete="postal-code"></div>
+          <div class="field"><label for="a_country">Country</label><input id="a_country" name="country" autocomplete="country-name"></div>
+        </div>
+
+        <div class="section">Split DOB / tricky formats</div>
+        <div class="grid">
+          <div class="field"><label for="dob_d">DOB Day</label>
+            <select id="dob_d" name="dob_day"><option value="">DD</option></select>
+          </div>
+          <div class="field"><label for="dob_m">DOB Month</label>
+            <select id="dob_m" name="dob_month"><option value="">MM</option>
+              <option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option>
+            </select>
+          </div>
+          <div class="field"><label for="dob_y">DOB Year</label>
+            <select id="dob_y" name="dob_year"><option value="">YYYY</option></select>
+          </div>
+          <div class="field"><label for="dob_text">Date of Birth (DD/MM/YYYY text)</label><input id="dob_text" name="dob_text" placeholder="DD/MM/YYYY"></div>
+        </div>
+
+        <div class="section">Other common fields</div>
+        <div class="grid">
+          <div class="field"><label for="father_name">Father's name</label><input id="father_name" name="father_name"></div>
+          <div class="field"><label for="mother_name">Mother's name</label><input id="mother_name" name="mother_name"></div>
+          <div class="field"><label for="emergency_name">Emergency contact name</label><input id="emergency_name" name="emergency_contact_name"></div>
+          <div class="field"><label for="emergency_phone">Emergency contact phone</label><input id="emergency_phone" name="emergency_contact_phone" type="tel"></div>
+          <div class="field"><label for="id_passport">Passport number (sensitive/manual)</label><input id="id_passport" name="passport_number"></div>
+          <div class="field"><label for="id_pan">PAN (sensitive/manual)</label><input id="id_pan" name="pan"></div>
+        </div>
+
+        <div class="section">Honeypot (should stay empty)</div>
+        <div class="hp-wrap" aria-hidden="true">
+          <label for="hp_name">Leave this empty</label>
+          <input id="hp_name" name="website" tabindex="-1" autocomplete="off">
+        </div>
+        <p class="mini">There is a hidden honeypot field near this text. FillOnce should ignore it.</p>
+
+        <div class="actions">
+          <button type="submit" class="btn">Save / Submit</button>
+          <button type="button" class="btn secondary" data-reset="form-address">Reset</button>
+        </div>
+        <div class="out" id="out-address"></div>
+      </form>
+    </section>
+    <!-- TAB 5: DIFFERENT LABELS (same meaning, different wording) -->
+    <section class="panel" role="tabpanel" id="tab-alt" aria-labelledby="t-alt">
+      <form id="form-alt">
+        <p class="mini">This tab uses different labels/placeholders to test FillOnce matching and cross-form learning.</p>
+        <div class="section">Personal (alternate wording)</div>
+        <div class="grid">
+          <div class="field"><label for="alt_name">Your full name</label><input id="alt_name" name="applicant_name" placeholder="Enter your name"></div>
+          <div class="field"><label for="alt_given">Given name</label><input id="alt_given" name="given_name"></div>
+          <div class="field"><label for="alt_surname">Surname</label><input id="alt_surname" name="surname"></div>
+          <div class="field"><label for="alt_mail">Contact email</label><input id="alt_mail" name="contact_mail" type="email"></div>
+          <div class="field"><label for="alt_mobile">Phone no.</label><input id="alt_mobile" name="mobile_no" type="tel" placeholder="10 digit mobile"></div>
+          <div class="field"><label for="alt_bday">Birthday</label><input id="alt_bday" name="birthday" type="date"></div>
+          <div class="field"><label for="alt_gender">Sex / Gender</label>
+            <select id="alt_gender" name="sex">
+              <option value="">Choose</option><option>Male</option><option>Female</option><option>Other</option>
+            </select>
+          </div>
+          <div class="field"><label for="alt_link">Personal website</label><input id="alt_link" name="personal_site" type="url"></div>
+        </div>
+
+        <div class="section">Address (alternate wording)</div>
+        <div class="grid">
+          <div class="field"><label for="alt_addr">Street address</label><input id="alt_addr" name="street_address"></div>
+          <div class="field"><label for="alt_town">Town / City</label><input id="alt_town" name="town"></div>
+          <div class="field"><label for="alt_province">State / Province</label><input id="alt_province" name="province"></div>
+          <div class="field"><label for="alt_pin">PIN / ZIP</label><input id="alt_pin" name="pincode"></div>
+          <div class="field"><label for="alt_country">Country / Region</label><input id="alt_country" name="country_region"></div>
+        </div>
+
+        <div class="section">Work/Education (alternate wording)</div>
+        <div class="grid">
+          <div class="field"><label for="alt_org">Organisation</label><input id="alt_org" name="organisation"></div>
+          <div class="field"><label for="alt_designation">Designation</label><input id="alt_designation" name="designation"></div>
+          <div class="field"><label for="alt_school">School / College name</label><input id="alt_school" name="school_name"></div>
+          <div class="field"><label for="alt_program">Program / Degree</label><input id="alt_program" name="program"></div>
+          <div class="field"><label for="alt_passyear">Passing year</label><input id="alt_passyear" name="passing_year" type="number"></div>
+          <div class="field"><label for="alt_github">GitHub URL</label><input id="alt_github" name="github_url" type="url"></div>
+        </div>
+
+        <div class="section">Custom controls (alternate)</div>
+        <div class="grid">
+          <div class="field">
+            <div class="label" id="lbl-alt-role">I am a...</div>
+            <div class="row" role="radiogroup" aria-labelledby="lbl-alt-role">
+              <button type="button" class="pill" role="radio" aria-checked="false" data-radio-group="altRole">Student</button>
+              <button type="button" class="pill" role="radio" aria-checked="false" data-radio-group="altRole">Teacher</button>
+              <button type="button" class="pill" role="radio" aria-checked="false" data-radio-group="altRole">Engineer</button>
+            </div>
+          </div>
+          <div class="field combo-wrap">
+            <label id="lbl-alt-city" for="alt-city-combo">City (searchable combobox)</label>
+            <input id="alt-city-combo" role="combobox" aria-expanded="false" aria-controls="alt-city-list" aria-autocomplete="list" autocomplete="off" placeholder="Search city">
+            <div class="dropdown hidden" role="listbox" id="alt-city-list" aria-labelledby="lbl-alt-city"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn">Save / Submit</button>
+          <button type="button" class="btn secondary" data-reset="form-alt">Reset</button>
+        </div>
+        <div class="out" id="out-alt"></div>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    // ---------- Tabs (SPA-like) ----------
+    const tabs = Array.from(document.querySelectorAll('.tab[role="tab"]'));
+    const panels = Array.from(document.querySelectorAll('.panel[role="tabpanel"]'));
+    function showTab(id) {
+      tabs.forEach(t => t.setAttribute('aria-selected', String(t.getAttribute('aria-controls') === id)));
+      panels.forEach(p => p.classList.toggle('active', p.id === id));
+      // update hash for easy reload/testing
+      history.replaceState(null, '', '#' + id);
+    }
+    tabs.forEach(t => t.addEventListener('click', () => showTab(t.getAttribute('aria-controls'))));
+    if (location.hash) {
+      const target = location.hash.slice(1);
+      if (document.getElementById(target)) showTab(target);
+    }
+
+    // ---------- Generic form submit/reset logging ----------
+    function wireForm(formId, outId) {
+      const form = document.getElementById(formId);
+      const out = document.getElementById(outId);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = new FormData(form);
+        const entries = [];
+        for (const [k, v] of data.entries()) { if (String(v).trim()) entries.push(k + '=' + v); }
+        out.textContent = 'Submitted (demo only). Captured ' + entries.length + ' value(s).';
+        console.log('[stress-test submit]', formId, Object.fromEntries(data.entries()));
+      });
+      form.querySelectorAll('[data-reset]').forEach(btn => {
+        btn.addEventListener('click', () => { form.reset(); out.textContent = 'Reset.'; syncCustomUI(form); });
+      });
+    }
+    ['personal','work','choices','address','alt'].forEach(n => wireForm('form-' + n, 'out-' + n));
+
+    // ---------- Custom listbox dropdowns ----------
+    function wireDropdown(btnId, listId) {
+      const btn = document.getElementById(btnId);
+      const list = document.getElementById(listId);
+      btn.addEventListener('click', () => {
+        const open = list.classList.toggle('hidden');
+        btn.setAttribute('aria-expanded', String(!open));
+      });
+      list.querySelectorAll('[role="option"]').forEach(opt => {
+        opt.tabIndex = 0;
+        opt.addEventListener('click', () => selectOption(opt));
+        opt.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); selectOption(opt); } });
+      });
+      function selectOption(opt) {
+        list.querySelectorAll('[role="option"]').forEach(o => o.removeAttribute('aria-selected'));
+        opt.setAttribute('aria-selected', 'true');
+        btn.textContent = opt.textContent.trim();
+        btn.dataset.value = opt.getAttribute('data-value') || opt.textContent.trim();
+        list.classList.add('hidden');
+        btn.setAttribute('aria-expanded', 'false');
+        btn.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      document.addEventListener('click', (e) => {
+        if (!list.contains(e.target) && e.target !== btn) { list.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); }
+      });
+    }
+    wireDropdown('dd-country-btn','dd-country-list');
+    wireDropdown('dd-state-btn','dd-state-list');
+    wireDropdown('dd-city-btn','dd-city-list');
+
+    // ---------- ARIA comboboxes ----------
+    function wireCombobox(inputId, listId, options) {
+      const input = document.getElementById(inputId);
+      const list = document.getElementById(listId);
+      function render(filter) {
+        const f = String(filter || '').toLowerCase().trim();
+        const items = options.filter(o => !f || o.toLowerCase().includes(f));
+        list.innerHTML = '';
+        items.forEach((opt) => {
+          const el = document.createElement('div');
+          el.setAttribute('role', 'option');
+          el.textContent = opt;
+          el.tabIndex = 0;
+          el.addEventListener('mousedown', (e) => { e.preventDefault(); choose(opt); });
+          el.addEventListener('click', () => choose(opt));
+          list.appendChild(el);
+        });
+        const open = items.length > 0;
+        list.classList.toggle('hidden', !open);
+        input.setAttribute('aria-expanded', String(open));
+      }
+      function choose(opt) {
+        input.value = opt;
+        list.classList.add('hidden');
+        input.setAttribute('aria-expanded', 'false');
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      input.addEventListener('focus', () => render(input.value));
+      input.addEventListener('click', () => render(input.value));
+      input.addEventListener('input', () => render(input.value));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') { list.classList.add('hidden'); input.setAttribute('aria-expanded','false'); }
+        if (e.key === 'ArrowDown') { render(input.value); const first = list.querySelector('[role="option"]'); if (first) first.focus(); }
+      });
+      document.addEventListener('click', (e) => { if (!list.contains(e.target) && e.target !== input) { list.classList.add('hidden'); input.setAttribute('aria-expanded','false'); } });
+    }
+    wireCombobox('combo-skill','combo-skill-list', ['JavaScript','TypeScript','Python','Java','C++','Go','Rust','SQL','React','Node.js']);
+    wireCombobox('combo-college','combo-college-list', ['Ramakrishna Mission Vidyamandira','Jadavpur University','University of Calcutta','IIT Kharagpur','IIT Bombay','NIT Durgapur','Delhi University']);
+    wireCombobox('combo-role','combo-role-list', ['Student','Intern','Software Engineer','Frontend Developer','Backend Developer','Data Analyst','Teacher']);
+    wireCombobox('alt-city-combo','alt-city-list', ['Kolkata','Howrah','Delhi','Mumbai','Bengaluru','Chennai','Pune','Hyderabad','Ahmedabad','Jaipur']);
+
+    // ---------- Pills (single + multi) ----------
+    document.querySelectorAll('.pill[data-group]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const group = btn.dataset.group;
+        const multi = btn.dataset.multi === '1';
+        if (!multi) {
+          document.querySelectorAll('.pill[data-group="' + group + '"]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+          btn.setAttribute('aria-pressed', 'true');
+        } else {
+          const pressed = btn.getAttribute('aria-pressed') === 'true';
+          btn.setAttribute('aria-pressed', String(!pressed));
+        }
+        btn.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+
+    // ---------- ARIA radio pills ----------
+    document.querySelectorAll('[role="radio"][data-radio-group]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const group = btn.dataset.radioGroup;
+        document.querySelectorAll('[role="radio"][data-radio-group="' + group + '"]').forEach(b => b.setAttribute('aria-checked','false'));
+        btn.setAttribute('aria-checked','true');
+        btn.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    });
+
+    // ---------- Make native checkbox switches reflect aria-checked for realism ----------
+    document.querySelectorAll('input[type="checkbox"][role="switch"]').forEach(sw => {
+      const sync = () => sw.setAttribute('aria-checked', String(sw.checked));
+      sw.addEventListener('change', sync); sync();
+    });
+
+    // ---------- Fill DOB day/year selects ----------
+    (function fillDob() {
+      const day = document.getElementById('dob_d');
+      for (let i=1;i<=31;i++){ const o=document.createElement('option'); o.value=String(i); o.textContent=String(i).padStart(2,'0'); day.appendChild(o); }
+      const year = document.getElementById('dob_y');
+      for (let y=new Date().getFullYear(); y>=1950; y--){ const o=document.createElement('option'); o.value=String(y); o.textContent=String(y); year.appendChild(o); }
+    })();
+
+    // ---------- Reset helper for custom controls ----------
+    function syncCustomUI(scope) {
+      scope.querySelectorAll('[role="option"][aria-selected]').forEach(o => o.removeAttribute('aria-selected'));
+      scope.querySelectorAll('.pill[aria-pressed]').forEach(b => b.setAttribute('aria-pressed','false'));
+      scope.querySelectorAll('[role="radio"][aria-checked]').forEach(b => b.setAttribute('aria-checked','false'));
+      scope.querySelectorAll('#dd-country-btn').forEach(b => { b.textContent='Select country'; b.dataset.value=''; });
+      scope.querySelectorAll('#dd-state-btn').forEach(b => { b.textContent='Select state'; b.dataset.value=''; });
+      scope.querySelectorAll('#dd-city-btn').forEach(b => { b.textContent='Select city'; b.dataset.value=''; });
+      scope.querySelectorAll('.dropdown').forEach(d => d.classList.add('hidden'));
+      scope.querySelectorAll('[aria-expanded="true"]').forEach(el => el.setAttribute('aria-expanded','false'));
+    }
+  </script>
+</body>
+</html>
