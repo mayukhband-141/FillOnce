@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FillOnce Eval - Feedback Survey</title>
+  <style>
+    :root{--bg:#f6f8fc;--card:#fff;--ink:#182235;--muted:#65748a;--line:#dbe4f1;--brand:#0f766e;--brand2:#155eef}
+    *{box-sizing:border-box} body{margin:0;font:15px/1.55 "Segoe UI",Inter,system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,#e8fbf7 0,#f6f8fc 240px)}
+    .wrap{max-width:920px;margin:28px auto;padding:0 18px 44px}
+    .hero{background:linear-gradient(135deg,#0f766e,#155eef);color:#fff;padding:26px 28px;border-radius:20px;box-shadow:0 10px 28px rgba(15,118,110,.18);margin-bottom:18px}
+    .hero h1{margin:0 0 6px;font-size:30px}.hero p{margin:0;opacity:.94;max-width:720px}
+    .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px 0;box-shadow:0 4px 14px rgba(18,30,48,.04)}
+    h2{margin:0 0 4px;font-size:18px}.sub{margin:0 0 16px;color:var(--muted);font-size:13px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px 16px}
+    label,.label{display:block;font-weight:600;margin-bottom:6px;font-size:14px}
+    input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],select,textarea{width:100%;padding:11px 12px;border:1px solid #c9d6e8;border-radius:10px;font:inherit;background:#fff}
+    textarea{min-height:100px;resize:vertical}
+    input:focus,select:focus,textarea:focus,button:focus-visible{outline:none;border-color:#6ea7a2;box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+    .choice{display:flex;gap:8px;align-items:flex-start;margin:6px 0;font-weight:500}
+    .choice input{margin-top:3px}
+    .pills{display:flex;flex-wrap:wrap;gap:8px}
+    .pill{border:1px solid #bfd4d1;background:#fff;padding:8px 14px;border-radius:999px;font:inherit;cursor:pointer}
+    .pill[aria-pressed="true"],.pill[aria-checked="true"]{background:#132a28;color:#fff;border-color:#132a28}
+    .listbox{margin-top:6px;border:1px solid var(--line);border-radius:10px;background:#fff;padding:4px;max-height:220px;overflow:auto;box-shadow:0 10px 24px rgba(0,0,0,.08)}
+    .listbox [role=option]{padding:9px 10px;border-radius:8px;cursor:pointer}
+    .listbox [role=option]:hover,.listbox [role=option][aria-selected=true]{background:#effaf8}
+    .hidden{display:none!important}
+    .actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+    .btn{border:1px solid var(--brand);background:var(--brand);color:#fff;padding:11px 18px;border-radius:10px;font:inherit;font-weight:600;cursor:pointer}
+    .btn.secondary{background:#fff;color:var(--ink);border-color:#bfd4d1}
+    .status{margin-top:10px;font-size:13px;color:var(--muted);white-space:pre-wrap;min-height:20px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>Product Feedback Survey</h1>
+      <p>Styled evaluation form for testing FillOnce on surveys: selects, radio scales, custom dropdowns, checkboxes, and free-text answers.</p>
+    </div>
+    <form id="surveyForm">
+      <section class="card">
+        <h2>About you</h2>
+        <p class="sub">Basic contact details (used to test normal autofill).</p>
+        <div class="grid">
+          <div class="field"><label for="name">Full name</label><input id="name" name="full_name" autocomplete="name"></div>
+          <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email"></div>
+          <div class="field"><label for="phone">Phone</label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
+          <div class="field"><label for="role">Role / Occupation</label><input id="role" name="job_title" placeholder="Student, Developer, etc."></div>
+          <div class="field"><label for="org">Organization / College</label><input id="org" name="organization"></div>
+          <div class="field"><label for="country">Country</label>
+            <select id="country" name="country"><option value="">Select country</option><option>India</option><option>United States</option><option>United Kingdom</option><option>Canada</option><option>Germany</option><option>Other</option></select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Experience</h2>
+        <p class="sub">Radio groups and dropdown choices.</p>
+        <div class="grid">
+          <div class="field">
+            <div class="label">How often do you use this product?</div>
+            <label class="choice"><input type="radio" name="usage_frequency" value="Daily"> Daily</label>
+            <label class="choice"><input type="radio" name="usage_frequency" value="Weekly"> Weekly</label>
+            <label class="choice"><input type="radio" name="usage_frequency" value="Monthly"> Monthly</label>
+            <label class="choice"><input type="radio" name="usage_frequency" value="Rarely"> Rarely</label>
+          </div>
+          <div class="field">
+            <div class="label">Overall satisfaction</div>
+            <label class="choice"><input type="radio" name="satisfaction" value="Very satisfied"> Very satisfied</label>
+            <label class="choice"><input type="radio" name="satisfaction" value="Satisfied"> Satisfied</label>
+            <label class="choice"><input type="radio" name="satisfaction" value="Neutral"> Neutral</label>
+            <label class="choice"><input type="radio" name="satisfaction" value="Unsatisfied"> Unsatisfied</label>
+          </div>
+        </div>
+        <div class="grid" style="margin-top:14px">
+          <div class="field">
+            <div class="label" id="lbl-recommend">Would you recommend us? (custom dropdown)</div>
+            <button type="button" id="recommendBtn" class="pill" style="width:100%;border-radius:10px;text-align:left;padding:11px 12px" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="lbl-recommend recommendBtn">Select an option</button>
+            <div id="recommendList" class="listbox hidden" role="listbox" aria-labelledby="lbl-recommend">
+              <div role="option" data-value="Definitely">Definitely</div>
+              <div role="option" data-value="Probably">Probably</div>
+              <div role="option" data-value="Not sure">Not sure</div>
+              <div role="option" data-value="Probably not">Probably not</div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="feature">Most valuable feature</label>
+            <select id="feature" name="best_feature">
+              <option value="">Select feature</option>
+              <option>Autofill speed</option>
+              <option>Accuracy</option>
+              <option>Privacy / local storage</option>
+              <option>Cross-site learning</option>
+              <option>Custom field support</option>
+            </select>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Details</h2>
+        <p class="sub">Checkboxes and text areas.</p>
+        <div class="grid">
+          <div class="field">
+            <div class="label">What do you use it for? (multi-select)</div>
+            <label class="choice"><input type="checkbox" name="use_case" value="Job applications"> Job applications</label>
+            <label class="choice"><input type="checkbox" name="use_case" value="College forms"> College forms</label>
+            <label class="choice"><input type="checkbox" name="use_case" value="Personal forms"> Personal forms</label>
+            <label class="choice"><input type="checkbox" name="use_case" value="Testing/demo"> Testing/demo</label>
+          </div>
+          <div class="field">
+            <div class="label">May we contact you for follow-up?</div>
+            <label class="choice"><input type="radio" name="follow_up" value="Yes"> Yes</label>
+            <label class="choice"><input type="radio" name="follow_up" value="No"> No</label>
+            <div style="height:10px"></div>
+            <label class="choice"><input type="checkbox" name="subscribe_updates" value="Yes"> Send me product updates</label>
+          </div>
+        </div>
+        <div class="field" style="margin-top:14px"><label for="comments">Comments / suggestions</label><textarea id="comments" name="comments" placeholder="Write feedback here..."></textarea></div>
+        <div class="actions">
+          <button type="submit" class="btn">Submit feedback</button>
+          <button type="reset" class="btn secondary" id="resetBtn">Reset</button>
+        </div>
+        <div class="status" id="status"></div>
+      </section>
+    </form>
+  </div>
+  <script>
+    // Small JS to make the custom dropdown interactive for realistic testing.
+    (function () {
+      const byId = (id) => document.getElementById(id);
+      const btn = byId('recommendBtn');
+      const list = byId('recommendList');
+      const status = byId('status');
+      btn.addEventListener('click', () => {
+        const open = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(!open));
+        list.classList.toggle('hidden', open);
+      });
+      list.querySelectorAll('[role="option"]').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          list.querySelectorAll('[role="option"]').forEach(o => o.removeAttribute('aria-selected'));
+          opt.setAttribute('aria-selected', 'true');
+          btn.textContent = opt.textContent.trim();
+          btn.setAttribute('aria-expanded', 'false');
+          list.classList.add('hidden');
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!list.contains(e.target) && e.target !== btn) { btn.setAttribute('aria-expanded', 'false'); list.classList.add('hidden'); }
+      });
+      byId('surveyForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const data = new FormData(e.target);
+        const count = Array.from(data.entries()).filter(([,v]) => String(v).trim()).length;
+        status.textContent = 'Submitted (demo). Captured ' + count + ' values.';
+      });
+      byId('resetBtn').addEventListener('click', () => setTimeout(() => {
+        status.textContent = 'Form reset.'; btn.textContent = 'Select an option';
+        btn.setAttribute('aria-expanded', 'false'); list.classList.add('hidden');
+        list.querySelectorAll('[role="option"]').forEach(o => o.removeAttribute('aria-selected'));
+      }, 0));
+    })();
+  </script>
+</body>
+</html>
