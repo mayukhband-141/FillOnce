@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FillOnce demo - choices</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 720px; margin: 32px auto; padding: 0 16px; }
+  label, .label { display:block; margin-top:14px; font-weight:600; }
+  input, select, button.trigger { width:100%; padding:10px; font:inherit; box-sizing:border-box; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:8px; }
+  .pill { width:auto; border:1px solid #bbb; background:#fff; border-radius:999px; padding:8px 14px; cursor:pointer; }
+  .pill[aria-pressed="true"] { background:#111827; color:#fff; border-color:#111827; }
+  .menu { border:1px solid #ccc; border-radius:8px; margin-top:6px; padding:4px; background:#fff; max-width:320px; }
+  .menu [role=option] { padding:8px 10px; cursor:pointer; border-radius:6px; }
+  .menu [role=option]:hover { background:#f3f4f6; }
+  .hidden { display:none; }
+  .hint { color:#555; font-size:13px; }
+</style>
+</head>
+<body>
+  <h1>Choice controls demo</h1>
+  <p class="hint">Use this page to verify FillOnce on radios, checkbox groups, pills, ARIA listboxes, and comboboxes.</p>
+
+  <form id="f" onsubmit="event.preventDefault(); document.getElementById('out').textContent='Submitted (demo only).';">
+    <div class="label">Gender (radio)</div>
+    <label><input type="radio" name="gender" value="male"> Male</label>
+    <label><input type="radio" name="gender" value="female"> Female</label>
+    <label><input type="radio" name="gender" value="other"> Other</label>
+
+    <div class="label" id="roleLbl">Role (radio pills)</div>
+    <div class="row" role="radiogroup" aria-labelledby="roleLbl">
+      <button type="button" class="pill" role="radio" aria-checked="false" data-value="Student">Student</button>
+      <button type="button" class="pill" role="radio" aria-checked="false" data-value="Teacher">Teacher</button>
+      <button type="button" class="pill" role="radio" aria-checked="false" data-value="Developer">Developer</button>
+    </div>
+
+    <label class="label" for="country">Country (native select)</label>
+    <select id="country" name="country">
+      <option value="">Select country</option>
+      <option>India</option>
+      <option>United States</option>
+      <option>Canada</option>
+    </select>
+
+    <div class="label" id="stateLbl">State (custom listbox dropdown)</div>
+    <button type="button" id="stateTrigger" class="trigger" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="stateLbl stateTrigger">Select state</button>
+    <div id="stateMenu" class="menu hidden" role="listbox" aria-labelledby="stateLbl">
+      <div role="option" data-value="West Bengal">West Bengal</div>
+      <div role="option" data-value="Karnataka">Karnataka</div>
+      <div role="option" data-value="Delhi">Delhi</div>
+      <div role="option" data-value="Maharashtra">Maharashtra</div>
+    </div>
+
+    <label class="label" id="cityLbl" for="cityInput">City (ARIA combobox)</label>
+    <input id="cityInput" role="combobox" aria-expanded="false" aria-controls="cityList" aria-autocomplete="list" placeholder="Type or choose a city" autocomplete="off">
+    <div id="cityList" class="menu hidden" role="listbox" aria-labelledby="cityLbl"></div>
+
+    <div class="label" id="skillLbl">Skills (checkbox group)</div>
+    <div role="group" aria-labelledby="skillLbl">
+      <label><input type="checkbox" name="skills" value="JS"> JavaScript</label>
+      <label><input type="checkbox" name="skills" value="Python"> Python</label>
+      <label><input type="checkbox" name="skills" value="SQL"> SQL</label>
+    </div>
+
+    <label class="label"><input id="relocate" type="checkbox" name="relocate"> Willing to relocate</label>
+
+    <button type="submit" style="margin-top:18px; width:auto;">Submit</button>
+  </form>
+  <div id="out" style="margin-top:16px;color:#555"></div>
+
+<script>
+  // Simple custom listbox dropdown.
+  const trig = document.getElementById('stateTrigger');
+  const menu = document.getElementById('stateMenu');
+  trig.addEventListener('click', () => {
+    const open = menu.classList.toggle('hidden');
+    trig.setAttribute('aria-expanded', String(!open));
+  });
+  menu.querySelectorAll('[role=option]').forEach((opt) => {
+    opt.addEventListener('click', () => {
+      menu.querySelectorAll('[role=option]').forEach(o => o.removeAttribute('aria-selected'));
+      opt.setAttribute('aria-selected', 'true');
+      trig.textContent = opt.textContent;
+      menu.classList.add('hidden');
+      trig.setAttribute('aria-expanded', 'false');
+    });
+  });
+
+  // Simple radio-pill group.
+  document.querySelectorAll('[role=radiogroup] [role=radio]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      btn.parentElement.querySelectorAll('[role=radio]').forEach(b => { b.setAttribute('aria-checked','false'); b.setAttribute('aria-pressed','false'); });
+      btn.setAttribute('aria-checked','true');
+      btn.setAttribute('aria-pressed','true');
+    });
+  });
+
+  // Simple ARIA combobox with filtering.
+  const cityInput = document.getElementById('cityInput');
+  const cityList = document.getElementById('cityList');
+  const cities = ['Kolkata','Delhi','Mumbai','Bengaluru','Chennai','Pune','Hyderabad'];
+  function renderCities(filter) {
+    const f = String(filter||'').toLowerCase();
+    const items = cities.filter(c => !f || c.toLowerCase().includes(f));
+    cityList.innerHTML = '';
+    items.forEach((c) => {
+      const d = document.createElement('div');
+      d.setAttribute('role','option');
+      d.textContent = c;
+      d.addEventListener('click', () => {
+        cityInput.value = c;
+        cityList.classList.add('hidden');
+        cityInput.setAttribute('aria-expanded','false');
+        cityInput.dispatchEvent(new Event('input', {bubbles:true}));
+        cityInput.dispatchEvent(new Event('change', {bubbles:true}));
+      });
+      cityList.appendChild(d);
+    });
+    cityList.classList.toggle('hidden', items.length === 0);
+    cityInput.setAttribute('aria-expanded', String(items.length > 0));
+  }
+  cityInput.addEventListener('focus', () => renderCities(cityInput.value));
+  cityInput.addEventListener('input', () => renderCities(cityInput.value));
+  document.addEventListener('click', (e) => {
+    if (!cityList.contains(e.target) && e.target !== cityInput) { cityList.classList.add('hidden'); cityInput.setAttribute('aria-expanded','false'); }
+  });
+</script>
+</body>
+</html>

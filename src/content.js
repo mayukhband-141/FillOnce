@@ -500,11 +500,25 @@
   }
 
   // --------------------------------------------------------------- listeners
+  // Returns true for nodes that can hold user-entered/selected form values we may learn/fill.
   function isChoiceNode(el) {
     if (!el) return false;
     if (AFF.isField(el)) return true;
     if (el.tagName === 'INPUT' && (el.type === 'radio' || el.type === 'checkbox')) return true;
-    return !!(el.closest && el.closest('[role=radio],[role=checkbox],[role=listbox],[aria-haspopup=listbox],[aria-pressed]'));
+    // Custom widgets: radios/checkboxes/switches, listboxes/comboboxes/menus, and pressed buttons.
+    return !!(el.closest && el.closest([
+      '[role=radio]',
+      '[role=checkbox]',
+      '[role=switch]',
+      '[role=listbox]',
+      '[role=combobox]',
+      '[role=option]',
+      '[role=menuitemradio]',
+      '[role=menuitemcheckbox]',
+      '[aria-haspopup=listbox]',
+      '[aria-haspopup=menu]',
+      '[aria-pressed]'
+    ].join(',')));
   }
 
   function wire(root) {
@@ -578,18 +592,27 @@
   document.addEventListener('click', (e) => {
     if (!e.isTrusted) return;
     const raw = (e.composedPath && e.composedPath()[0]) || e.target;
-    const lbTrig = raw && raw.closest && raw.closest('[role=listbox],[aria-haspopup=listbox]');
-    if (lbTrig && lbTrig.tagName !== 'INPUT') lastListboxTrigger = lbTrig;
-    const choice = raw && raw.closest && raw.closest('[role=radio],[role=checkbox],[aria-pressed]');
+
+    // Track the trigger for custom dropdown/combobox widgets so option clicks can be attributed to it.
+    const lbTrig = raw && raw.closest && raw.closest('[role=listbox],[aria-haspopup=listbox],[aria-haspopup=menu],[role=combobox]');
+    if (lbTrig && lbTrig.tagName !== 'INPUT' && lbTrig.tagName !== 'TEXTAREA') lastListboxTrigger = lbTrig;
+
+    // Direct choice controls (radio/checkbox/switch/pressed pill).
+    const choice = raw && raw.closest && raw.closest('[role=radio],[role=checkbox],[role=switch],[role=menuitemradio],[role=menuitemcheckbox],[aria-pressed]');
     if (choice) {
       unmarkUnsure(choice);
       dirty.add(choice);
       scheduleIdleFlush();
-    } else if (raw && raw.closest && raw.closest('[role=option]') && lastListboxTrigger) {
-      unmarkUnsure(lastListboxTrigger);
-      dirty.add(lastListboxTrigger);
+    } else if (raw && raw.closest && raw.closest('[role=option],[role=menuitemradio],[role=menuitemcheckbox]')) {
+      // Option picked from a portal/custom popup: mark the trigger dirty so we learn the selected value.
+      const combo = lastListboxTrigger || (document.activeElement && document.activeElement.closest && document.activeElement.closest('[role=combobox],[aria-haspopup=listbox],[aria-haspopup=menu]'));
+      const target = combo || raw.closest('[role=option],[role=menuitemradio],[role=menuitemcheckbox]');
+      unmarkUnsure(target);
+      dirty.add(target);
       scheduleIdleFlush();
     }
+
+    // Learn on likely "submit/save/next" button clicks.
     if (!dirty.size) return;
     const b = raw && raw.closest && raw.closest('button,input[type=submit],input[type=button],[role=button],a');
     if (!b || b.hasAttribute('aria-pressed')) return;
@@ -606,9 +629,10 @@
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flush('hidden'); });
   wire(document);
 
-  // pick up fields added later (SPAs, steppers, modals)
+  // Pick up fields added later (SPAs, steppers, modals, async option popups).
   const mo = new MutationObserver((muts) => {
-    const sel = 'input,select,textarea,[role=radiogroup],[role=radio],[role=checkbox],[role=listbox],[aria-pressed]';
+    // Includes custom widget roles so combobox/listbox/switch UIs trigger a rescan.
+    const sel = 'input,select,textarea,[role=radiogroup],[role=radio],[role=checkbox],[role=switch],[role=listbox],[role=combobox],[role=option],[role=menu],[role=menuitemradio],[role=menuitemcheckbox],[aria-haspopup=listbox],[aria-haspopup=menu],[aria-pressed]';
     for (const m of muts) {
       for (const n of m.addedNodes) {
         if (n.nodeType !== 1) continue;

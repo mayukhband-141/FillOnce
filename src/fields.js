@@ -427,14 +427,26 @@
   }
   AFF.splitMulti = splitMulti;
 
-  /** Match one stored string against an array of {text, value} option descriptors across select/radio/pill/checkbox. */
+  /**
+   * Match one stored string against an array of option descriptors.
+   * opts items: { text, value, el? } (used by selects, radios, pills, checkgroups, custom dropdowns).
+   * Returns { idx, fuzzy, reason } or null. Fuzzy matches are surfaced to the UI as "unsure".
+   */
   function matchOptionItem(opts, wantRaw, key, allowPartial) {
     const want = words(wantRaw);
     if (!want || !opts.length) return null;
     const isGenericVal = (val) => !val || /^(on|true|false|\d+)$/.test(words(val));
-    let hit = opts.findIndex((o) => words(o.text) === want || (!isGenericVal(o.value) && words(o.value) === want));
+    // Token-normalized comparison tolerates punctuation/spacing differences (e.g. "St. John's" vs "St Johns").
+    const tok = (s) => words(s).replace(/[^a-z0-9]+/g, ' ').trim();
+    const wantTok = tok(wantRaw);
+    let hit = opts.findIndex((o) => {
+      const t = words(o.text);
+      const v = !isGenericVal(o.value) ? words(o.value) : '';
+      return t === want || (v && v === want) || (wantTok && (tok(o.text) === wantTok || (v && tok(o.value) === wantTok)));
+    });
     if (hit >= 0) return { idx: hit, fuzzy: false, reason: '' };
 
+    // Day-of-month can be represented as "1" or "01".
     if (key === 'dobDay') {
       const wn = parseInt(want, 10);
       if (wn >= 1 && wn <= 31) {
@@ -442,18 +454,20 @@
         if (hit >= 0) return { idx: hit, fuzzy: false, reason: '' };
       }
     }
+    // Month can be numeric, full name, or abbreviation.
     if (key === 'dobMonth') {
       const mn = parseInt(want, 10);
       if (mn >= 1 && mn <= 12) {
         const names = MONTHS[mn - 1];
         hit = opts.findIndex((o) => {
           const t = words(o.text), v = words(o.value);
-          return parseInt(t, 10) === mn || parseInt(v, 10) === mn || names.includes(t) || names.includes(v);
+          return parseInt(t, 10) === mn || parseInt(v, 10) === mn || names.includes(t) || names.includes(v) || names.includes(tok(o.text));
         });
         if (hit >= 0) return { idx: hit, fuzzy: false, reason: '' };
       }
     }
 
+    // Boolean-like choices (Yes/No, True/False, 1/0) across radios/selects/pills.
     const bWant = normalizeBool(wantRaw);
     if (bWant) {
       hit = opts.findIndex((o) => normalizeBool(o.text) === bWant || (!isGenericVal(o.value) && normalizeBool(o.value) === bWant));
@@ -464,6 +478,7 @@
       }
     }
 
+    // Gender labels vary a lot across forms; keep this strict to known tokens.
     if (key === 'gender') {
       const g = want[0];
       hit = opts.findIndex((o) => {
@@ -474,10 +489,12 @@
       if (hit >= 0) return { idx: hit, fuzzy: false, reason: '' };
     }
 
+    // Partial/contains match is only allowed for location-like keys or when the caller explicitly opts in.
+    // It is always marked fuzzy so the user can verify/undo.
     if (allowPartial || key === 'state' || key === 'country' || key === 'city') {
       hit = opts.findIndex((o) => {
-        const t = words(o.text);
-        return t.length >= 3 && (t.includes(want) || want.includes(t));
+        const t = tok(o.text);
+        return t.length >= 3 && wantTok.length >= 3 && (t.includes(wantTok) || wantTok.includes(t));
       });
       if (hit >= 0) return { idx: hit, fuzzy: true, reason: 'partial option match' };
     }
@@ -962,24 +979,113 @@
     return null;
   }
 
+  // Read the currently selected/displayed value from a custom dropdown/combobox trigger.
   function customDropdownText(el) {
-    const sel = el.querySelector('[role=option][aria-selected=true]');
+    // ARIA 1.2 comboboxes often expose the current value on the input itself.
+    if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') {
+      const v = String(el.value || '').trim();
+      if (v && !PLACEHOLDER_OPT.test(v)) return v;
+    }
+    // Some widgets mark the selected option inside the trigger/listbox.
+    const sel = el.querySelector('[role=option][aria-selected=true],[role=menuitemradio][aria-checked=true],[role=menuitemcheckbox][aria-checked=true]');
     if (sel) {
       const dv = sel.getAttribute('data-value');
       if (dv === '') return '';
       const t = (sel.getAttribute('aria-label') || textWithout(sel)).trim();
       return PLACEHOLDER_OPT.test(t) ? '' : t;
     }
-    const raw = (el.getAttribute('aria-label') ? '' : textWithout(el)) || '';
-    const line = raw.split('\n')[0].trim();
-    if (!line || line.length > 60 || PLACEHOLDER_OPT.test(line)) return '';
+    // Fallback: visible text content (button-style dropdowns), ignoring noisy multiline widget chrome.
+    const raw = (el.getAttribute && el.getAttribute('aria-label') ? '' : textWithout(el)) || '';
+    const line = raw.split('\\n').map((x) => x.trim()).find((x) => x && x.length <= 80 && !PLACEHOLDER_OPT.test(x)) || '';
     return line;
+  }
+
+  // Return candidate option nodes for a trigger, including options rendered in portals.
+  function collectOptionNodes(trigger) {
+    const cid = (trigger.getAttribute('aria-controls') || trigger.getAttribute('aria-owns') || '').trim();
+    const rn = trigger.getRootNode ? trigger.getRootNode() : document;
+    const roots = [];
+    const addRoot = (n) => { if (n && !roots.includes(n)) roots.push(n); };
+
+    // 1) Explicitly referenced popup node(s).
+    if (cid && rn && rn.getElementById) {
+      cid.split(/\s+/).forEach((id) => addRoot(rn.getElementById(id)));
+    }
+    // 2) The trigger itself (some listboxes/options are descendants).
+    addRoot(trigger);
+    // 3) Nearby/owned popup inside same root.
+    const wrap = trigger.closest && trigger.closest('[role=combobox],[aria-haspopup],[data-fillonce-combobox-wrap]');
+    if (wrap) addRoot(wrap);
+    if (wrap && wrap.parentElement) addRoot(wrap.parentElement);
+
+    // 4) Visible listbox/menu/popover nodes in same root (portal-less widgets).
+    const scanRoot = (root) => {
+      if (!root || !root.querySelectorAll) return;
+      root.querySelectorAll('[role=listbox],[role=menu],[role=tree],[data-listbox],[data-radix-popper-content-wrapper],[data-radix-select-content]').forEach((lb) => {
+        // Only consider visible popups to avoid stale/hidden duplicates.
+        if (visible(lb) || lb.querySelector('[role=option],[role=menuitemradio],[role=menuitemcheckbox],[role=menuitem]')) addRoot(lb);
+      });
+    };
+    scanRoot(rn);
+    // 5) Document-level scan catches portal-rendered menus (React Select/MUI/Radix/Headless UI).
+    if (rn !== document) scanRoot(document);
+
+    const opts = [];
+    const seen = new Set();
+    for (const box of roots) {
+      if (!box || !box.querySelectorAll) continue;
+      box.querySelectorAll('[role=option],[role=menuitemradio],[role=menuitemcheckbox],[role=menuitem],[data-value],[data-option]').forEach((o) => {
+        if (seen.has(o)) return;
+        if (!visible(o)) return;
+        if (o.getAttribute('aria-disabled') === 'true' || o.disabled) return;
+        // Ignore options that belong to a different open widget when possible.
+        const owner = o.closest && o.closest('[role=listbox],[role=menu],[role=tree]');
+        if (owner && !visible(owner) && owner !== trigger) {
+          // owner may be visually positioned; visibility check below handles most cases.
+        }
+        const dv = o.getAttribute('data-value');
+        if (dv === '') return;
+        const txt = (o.getAttribute('aria-label') || textWithout(o) || o.textContent || '').trim().replace(/\s+/g, ' ');
+        if (!txt || txt.length > 120 || PLACEHOLDER_OPT.test(txt)) return;
+        seen.add(o);
+        opts.push({ el: o, text: txt, value: dv || o.getAttribute('data-id') || '' });
+      });
+    }
+    return opts;
+  }
+
+  // Wait briefly for async option lists to render after opening/filtering.
+  async function waitForOptions(trigger, timeoutMs) {
+    const deadline = Date.now() + (timeoutMs || 700);
+    let opts = collectOptionNodes(trigger);
+    while (!opts.length && Date.now() < deadline) {
+      await new Promise((res) => setTimeout(res, 60));
+      opts = collectOptionNodes(trigger);
+    }
+    return opts;
+  }
+
+  // Detect a real combobox/searchable dropdown input.
+  function isComboboxInput(el) {
+    if (!el || !el.tagName) return false;
+    const tag = el.tagName;
+    const role = (el.getAttribute('role') || '').toLowerCase();
+    if (role === 'combobox') return true;
+    if (tag !== 'INPUT' && tag !== 'TEXTAREA') return false;
+    const type = (el.getAttribute('type') || 'text').toLowerCase();
+    if (tag === 'INPUT' && !TEXT_TYPES.has(type) && type !== 'search') return false;
+    // Native datalist-backed input.
+    if (el.getAttribute('list')) return true;
+    // ARIA combobox patterns.
+    if (el.getAttribute('aria-controls') && (el.getAttribute('aria-expanded') !== null || el.getAttribute('aria-autocomplete'))) return true;
+    if (el.getAttribute('aria-haspopup') === 'listbox') return true;
+    return false;
   }
 
   function collectNodeControls(r, controls) {
     const usedEls = new Set();
 
-    // 1. Text inputs, selects, textareas
+    // Shared helpers for stable grouping and safe DOM traversal.
     const formIds = new WeakMap();
     let nextFormId = 1;
     const formKey = (f, name) => {
@@ -988,15 +1094,59 @@
       if (!id) { id = nextFormId++; formIds.set(f, id); }
       return 'f' + id + ':' + name;
     };
+    const ariaHandled = new Set();
+    const hasNativeInput = (node) => node.querySelector && !!node.querySelector('input,select,textarea');
+    const inChrome = (node) => !!(node.closest && node.closest(SKIP_CHROME_SEL));
 
+    // 1. Native text-like inputs, textareas, selects, and combobox inputs.
     r.querySelectorAll('input,select,textarea').forEach((el) => {
+      if (!el || usedEls.has(el)) return;
+      if (isSearchOrChrome(el)) return;
+      const tag = el.tagName;
+      // Native select.
+      if (tag === 'SELECT') {
+        usedEls.add(el);
+        controls.push({ kind: 'select', el: el, focusEl: el, root: r });
+        return;
+      }
+      // Combobox/searchable dropdown (including datalist-backed inputs).
+      if (isComboboxInput(el)) {
+        if (!visible(el) || el.disabled || el.readOnly) return;
+        usedEls.add(el);
+        ariaHandled.add(el);
+        const isDatalist = !!(el.getAttribute && el.getAttribute('list'));
+        controls.push({
+          kind: isDatalist ? 'datalist' : 'combobox',
+          customAria: !isDatalist,
+          el: el,
+          focusEl: el,
+          inputEl: el,
+          root: r
+        });
+        return;
+      }
+      // Plain text-like field.
       if (AFF.isField(el)) {
         usedEls.add(el);
-        controls.push({ kind: el.tagName === 'SELECT' ? 'select' : 'text', el: el, focusEl: el, root: r });
+        controls.push({ kind: 'text', el: el, focusEl: el, root: r });
       }
     });
 
-    // 2. Native radios grouped by (form, name) or container
+    // 1b. ARIA/contenteditable comboboxes (role=combobox on non-input element).
+    r.querySelectorAll('[role=combobox]').forEach((el) => {
+      if (usedEls.has(el) || ariaHandled.has(el) || inChrome(el)) return;
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return;
+      if (!visible(el) || el.getAttribute('aria-disabled') === 'true') return;
+      // Prefer an inner editable/input if present (common React/MUI pattern).
+      const inner = el.querySelector('input:not([type=hidden]),textarea,[contenteditable="true"]');
+      const inputEl = (inner && visible(inner) && !inner.disabled && !inner.readOnly) ? inner : null;
+      usedEls.add(el);
+      if (inputEl) usedEls.add(inputEl);
+      ariaHandled.add(el);
+      controls.push({ kind: 'combobox', customAria: true, el: el, focusEl: inputEl || el, inputEl: inputEl, root: r });
+    });
+
+    // 2. Native radios grouped by (form, name) or container.
     const radioGroups = new Map();
     r.querySelectorAll('input[type=radio]').forEach((el) => {
       usedEls.add(el);
@@ -1014,7 +1164,7 @@
       controls.push({ kind: 'radio', customAria: false, name: g.name, container: g.container, items: g.items, el: g.container || g.items[0].target, focusEl: g.items[0].el, root: r });
     }
 
-    // 3. Native checkboxes (groups vs standalone)
+    // 3. Native checkboxes (groups vs standalone). Switch-like checkboxes are exposed as "switch".
     const cbByName = new Map();
     const allCbs = Array.from(r.querySelectorAll('input[type=checkbox]'));
     allCbs.forEach((el) => {
@@ -1047,14 +1197,12 @@
       }
     }
     for (const it of standaloneCbs) {
-      controls.push({ kind: 'checkbox', customAria: false, name: it.el.name || '', items: [it], el: it.el, focusEl: it.el, target: it.target, root: r });
+      const role = (it.el.getAttribute && it.el.getAttribute('role') || '').toLowerCase();
+      const isSwitch = role === 'switch' || !!(it.el.closest && it.el.closest('[role=switch]'));
+      controls.push({ kind: isSwitch ? 'switch' : 'checkbox', customAria: false, name: it.el.name || '', items: [it], el: it.el, focusEl: it.el, target: it.target, root: r });
     }
 
-    // 4. ARIA radio groups, checkbox groups, and choice pill groups (skipping anything backed by native inputs)
-    const ariaHandled = new Set();
-    const hasNativeInput = (node) => node.querySelector && !!node.querySelector('input,select,textarea');
-    const inChrome = (node) => !!(node.closest && node.closest(SKIP_CHROME_SEL));
-
+    // 4. ARIA radio groups, checkbox groups, switches, and choice pill groups (skip native-backed ones).
     r.querySelectorAll('[role=radiogroup]').forEach((grp) => {
       if (inChrome(grp) || hasNativeInput(grp)) return;
       const items = [];
@@ -1081,6 +1229,16 @@
       }
     });
 
+    // ARIA switches (treat as single boolean controls).
+    r.querySelectorAll('[role=switch]').forEach((opt) => {
+      if (ariaHandled.has(opt) || inChrome(opt) || hasNativeInput(opt)) return;
+      const it = makeChoiceItem(opt);
+      if (it) {
+        ariaHandled.add(opt);
+        controls.push({ kind: 'switch', customAria: true, name: '', items: [it], el: opt, focusEl: opt, target: it.target, root: r });
+      }
+    });
+
     r.querySelectorAll('[role=checkbox]').forEach((opt) => {
       if (ariaHandled.has(opt) || inChrome(opt) || hasNativeInput(opt) || (opt.closest && opt.closest('label'))) return;
       const it = makeChoiceItem(opt);
@@ -1090,7 +1248,7 @@
       }
     });
 
-    // Toggle-button choice pills ([aria-pressed]) sharing a parent
+    // Toggle-button choice pills ([aria-pressed]) sharing a parent.
     const pillParents = new Set();
     r.querySelectorAll('button[aria-pressed],[role=button][aria-pressed]').forEach((btn) => {
       if (!ariaHandled.has(btn) && !inChrome(btn) && btn.parentElement) pillParents.add(btn.parentElement);
@@ -1111,10 +1269,13 @@
       }
     }
 
-    // 5. Custom ARIA dropdowns ([role=listbox] or non-input [aria-haspopup=listbox])
-    r.querySelectorAll('[role=listbox],[aria-haspopup=listbox]').forEach((el) => {
-      if (ariaHandled.has(el) || inChrome(el) || el.tagName === 'INPUT' || el.tagName === 'SELECT') return;
-      if (el.closest && el.closest('[role=listbox],[aria-haspopup=listbox]') !== el) return;
+    // 5. Custom ARIA dropdown triggers ([role=listbox] trigger, [aria-haspopup=listbox/menu]).
+    r.querySelectorAll('[role=listbox],[aria-haspopup=listbox],[aria-haspopup=menu],[aria-haspopup=true]').forEach((el) => {
+      if (ariaHandled.has(el) || usedEls.has(el) || inChrome(el)) return;
+      if (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return;
+      // Skip actual option nodes; we want triggers/containers.
+      if (el.matches && el.matches('[role=option],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox]')) return;
+      if (el.closest && el.closest('[role=listbox],[aria-haspopup=listbox]') !== el && el.getAttribute('aria-haspopup') !== 'listbox' && el.getAttribute('aria-haspopup') !== 'menu') return;
       if (!visible(el) || el.getAttribute('aria-disabled') === 'true') return;
       if (el.getAttribute('role') === 'listbox' && el.previousElementSibling && el.previousElementSibling.getAttribute('aria-haspopup') === 'listbox') return;
       ariaHandled.add(el);
@@ -1166,38 +1327,42 @@
   };
 
   function controlToParts(ctrl) {
-    if (ctrl.kind === 'text' || ctrl.kind === 'select') {
-      const el = ctrl.el;
+    // Native text/select and combobox/datalist inputs share the same label/attribute surface.
+    if (ctrl.kind === 'text' || ctrl.kind === 'select' || ctrl.kind === 'combobox' || ctrl.kind === 'datalist') {
+      const el = ctrl.inputEl || ctrl.el;
       const lb = labelInfo(el);
       return {
-        type: el.tagName === 'SELECT' ? 'select' : (el.getAttribute('type') || 'text'),
-        autocomplete: el.getAttribute('autocomplete') || '',
+        type: ctrl.kind === 'select' ? 'select' : (ctrl.kind === 'combobox' || ctrl.kind === 'datalist' ? 'combobox' : (el.getAttribute('type') || 'text')),
+        autocomplete: (el.getAttribute && el.getAttribute('autocomplete')) || '',
         label: lb.label,
         nearby: lb.nearby,
-        aria: el.getAttribute('aria-label') || '',
-        placeholder: el.getAttribute('placeholder') || '',
-        title: el.getAttribute('title') || '',
-        name: el.getAttribute('name') || '',
+        aria: (el.getAttribute && el.getAttribute('aria-label')) || '',
+        placeholder: (el.getAttribute && el.getAttribute('placeholder')) || '',
+        title: (el.getAttribute && el.getAttribute('title')) || '',
+        name: (el.getAttribute && el.getAttribute('name')) || '',
         id: el.id || '',
         splitDobPart: detectSplitDobPart(el, lb)
       };
     }
-    if (ctrl.kind === 'checkbox') {
+    // Single boolean controls (checkbox/switch).
+    if (ctrl.kind === 'checkbox' || ctrl.kind === 'switch') {
       const it = ctrl.items[0];
-      const lb = labelInfo(ctrl.el);
+      const el = ctrl.el || it.el;
+      const lb = labelInfo(el);
       return {
         type: 'checkbox',
-        autocomplete: ctrl.el.getAttribute('autocomplete') || '',
-        label: lb.label || it.text,
+        autocomplete: (el.getAttribute && el.getAttribute('autocomplete')) || '',
+        label: lb.label || (it && it.text) || '',
         nearby: lb.nearby,
-        aria: ctrl.el.getAttribute('aria-label') || '',
+        aria: (el.getAttribute && el.getAttribute('aria-label')) || '',
         placeholder: '',
-        title: ctrl.el.getAttribute('title') || '',
-        name: ctrl.name || ctrl.el.getAttribute('name') || '',
-        id: ctrl.el.id || ''
+        title: (el.getAttribute && el.getAttribute('title')) || '',
+        name: ctrl.name || (el.getAttribute && el.getAttribute('name')) || '',
+        id: (el && el.id) || ''
       };
     }
-    const q = groupQuestionInfo(ctrl.container || (ctrl.kind === 'customselect' ? ctrl.el : null), ctrl.items || [], ctrl.root);
+    // Group/choice controls (radio, checkgroup, pills, customselect).
+    const q = groupQuestionInfo(ctrl.container || ((ctrl.kind === 'customselect' || ctrl.kind === 'combobox') ? ctrl.el : null), ctrl.items || [], ctrl.root);
     return {
       type: ctrl.kind === 'pills' ? 'radio' : ctrl.kind,
       autocomplete: (ctrl.el && ctrl.el.getAttribute && ctrl.el.getAttribute('autocomplete')) || '',
@@ -1207,7 +1372,7 @@
       placeholder: '',
       title: '',
       name: ctrl.name || '',
-      id: (ctrl.container && ctrl.container.id) || ''
+      id: (ctrl.container && ctrl.container.id) || (ctrl.el && ctrl.el.id) || ''
     };
   }
 
@@ -1220,7 +1385,14 @@
   };
 
   AFF.isControlFillable = function (ctrl) {
+    if (!ctrl) return false;
     if (ctrl.kind === 'text' || ctrl.kind === 'select') return AFF.isFillable(ctrl.el);
+    if (ctrl.kind === 'combobox' || ctrl.kind === 'datalist') {
+      const el = ctrl.inputEl || ctrl.el;
+      if (!el || el.disabled || el.readOnly) return false;
+      if (el.getAttribute && el.getAttribute('aria-hidden') === 'true' && el.tabIndex < 0) return false;
+      return visible(el);
+    }
     if (ctrl.kind === 'customselect') return visible(ctrl.el) && ctrl.el.getAttribute('aria-disabled') !== 'true';
     return !!(ctrl.items && ctrl.items.length);
   };
@@ -1231,6 +1403,11 @@
         return Array.from(ctrl.el.selectedOptions).every((o) => o.value === '' || o.disabled);
       }
       return AFF.isEmpty(ctrl.el);
+    }
+    if (ctrl.kind === 'combobox' || ctrl.kind === 'datalist') {
+      const el = ctrl.inputEl || ctrl.el;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) return !String(el.value || '').trim();
+      return !customDropdownText(ctrl.el);
     }
     if (ctrl.kind === 'customselect') return !customDropdownText(ctrl.el);
     return !ctrl.items.some(isItemChecked);
@@ -1245,7 +1422,15 @@
       }
       return AFF.readValue(ctrl.el);
     }
-    if (ctrl.kind === 'checkbox') return isItemChecked(ctrl.items[0]) ? 'Yes' : 'No';
+    if (ctrl.kind === 'combobox' || ctrl.kind === 'datalist') {
+      const el = ctrl.inputEl || ctrl.el;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) {
+        const v = String(el.value || '').trim();
+        if (v) return v;
+      }
+      return customDropdownText(ctrl.el);
+    }
+    if (ctrl.kind === 'checkbox' || ctrl.kind === 'switch') return isItemChecked(ctrl.items[0]) ? 'Yes' : 'No';
     if (ctrl.kind === 'customselect') return customDropdownText(ctrl.el);
     return ctrl.items.filter(isItemChecked).map((it) => it.text).filter((t) => !PLACEHOLDER_OPT.test(t)).join(', ');
   };
@@ -1253,7 +1438,12 @@
   AFF.learnControl = function (ctrl, info, onlyCheckedSingleCb) {
     if (ctrl.kind === 'text' || ctrl.kind === 'select') return AFF.learnValue(ctrl.el, info);
     if (info.custom && AFF.skipCustom(info)) return '';
-    if (ctrl.kind === 'checkbox') {
+    if (ctrl.kind === 'combobox' || ctrl.kind === 'datalist') {
+      const raw = AFF.readControlValue(ctrl);
+      if (!raw) return '';
+      return AFF.normalizeForStore(info, raw, { isSelect: true });
+    }
+    if (ctrl.kind === 'checkbox' || ctrl.kind === 'switch') {
       const checked = isItemChecked(ctrl.items[0]);
       if (onlyCheckedSingleCb && !checked) return '';
       return checked ? 'Yes' : 'No';
@@ -1265,12 +1455,24 @@
 
   AFF.snapshotControl = function (ctrl) {
     if (ctrl.kind === 'text' || ctrl.kind === 'select') return AFF.snapshot(ctrl.el);
+    if (ctrl.kind === 'combobox' || ctrl.kind === 'datalist') {
+      const el = ctrl.inputEl || ctrl.el;
+      return { v: (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA')) ? el.value : '', text: customDropdownText(ctrl.el) };
+    }
     if (ctrl.kind === 'customselect') return { text: customDropdownText(ctrl.el) };
     return { states: ctrl.items.map(isItemChecked) };
   };
 
   AFF.restoreControl = function (ctrl, snap) {
     if (ctrl.kind === 'text' || ctrl.kind === 'select') { AFF.restore(ctrl.el, snap); return; }
+    if (ctrl.kind === 'combobox' || ctrl.kind === 'datalist') {
+      // Best-effort restore for searchable inputs; custom popups can't be perfectly rewound.
+      const el = ctrl.inputEl || ctrl.el;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA') && snap && ('v' in snap)) {
+        try { nativeSet(el, snap.v || ''); fire(el, snap.v || ''); } catch (e) { /* ignore */ }
+      }
+      return;
+    }
     if (ctrl.kind === 'customselect') return;
     if (!snap || !snap.states) return;
     if (ctrl.kind === 'radio') {
@@ -1283,34 +1485,45 @@
       });
       return;
     }
+    // checkbox/checkgroup/pills/switch: toggle items back to snapshot.
     ctrl.items.forEach((it, i) => toggleItem(it, !!snap.states[i]));
   };
 
+  // Backwards-compatible name used by older call sites/tests.
   function findListboxOptions(trigger) {
-    const cid = trigger.getAttribute('aria-controls') || trigger.getAttribute('aria-owns');
-    const rn = trigger.getRootNode();
-    const roots = [];
-    if (cid && rn && rn.getElementById) {
-      cid.split(/\s+/).forEach((id) => { const n = rn.getElementById(id); if (n) roots.push(n); });
+    return collectOptionNodes(trigger);
+  }
+
+  // Click-like activation that works for div/button triggers.
+  function activateEl(el) {
+    if (!el) return;
+    try { el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, view: window })); } catch (e) { /* ignore */ }
+    try { el.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, view: window })); } catch (e) { /* ignore */ }
+    try { el.click(); } catch (e) { /* ignore */ }
+  }
+
+  // Best-effort open for custom dropdown/combobox popups.
+  async function openDropdown(trigger, inputEl) {
+    const focusEl = inputEl || trigger;
+    try { focusEl.focus && focusEl.focus({ preventScroll: true }); } catch (e) { try { focusEl.focus && focusEl.focus(); } catch (_) {} }
+    activateEl(trigger);
+    // Some widgets only open on keyboard interaction.
+    try { focusEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })); } catch (e) { /* ignore */ }
+    let opts = await waitForOptions(trigger, 450);
+    if (opts.length) return { opened: true, opts: opts };
+    // Retry once; portals can mount slightly later.
+    activateEl(trigger);
+    opts = await waitForOptions(trigger, 800);
+    return { opened: !!opts.length, opts: opts };
+  }
+
+  // Close popup best-effort (avoid leaking open menus).
+  function closeDropdown(trigger, inputEl) {
+    const el = inputEl || trigger;
+    try { el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); } catch (e) { /* ignore */ }
+    if (trigger && trigger.getAttribute && trigger.getAttribute('aria-expanded') === 'true') {
+      try { activateEl(trigger); } catch (e) { /* ignore */ }
     }
-    roots.push(trigger);
-    if (rn && rn.querySelectorAll) {
-      rn.querySelectorAll('[role=listbox]').forEach((lb) => { if (visible(lb)) roots.push(lb); });
-    }
-    const opts = [];
-    const seen = new Set();
-    for (const box of roots) {
-      box.querySelectorAll('[role=option]').forEach((o) => {
-        if (seen.has(o) || !visible(o) || o.getAttribute('aria-disabled') === 'true') return;
-        const dv = o.getAttribute('data-value');
-        if (dv === '') return;
-        const txt = (o.getAttribute('aria-label') || textWithout(o)).trim();
-        if (!txt || PLACEHOLDER_OPT.test(txt)) return;
-        seen.add(o);
-        opts.push({ el: o, text: txt, value: dv || '' });
-      });
-    }
-    return opts;
   }
 
   async function fillCustomSelect(ctrl, rawValue, info, baseReason) {
@@ -1318,43 +1531,115 @@
     let opts = findListboxOptions(trigger);
     let opened = false;
     if (!opts.length) {
-      opened = true;
-      trigger.click();
-      await new Promise((res) => setTimeout(res, 70));
-      opts = findListboxOptions(trigger);
-      if (!opts.length) {
-        await new Promise((res) => setTimeout(res, 90));
-        opts = findListboxOptions(trigger);
-      }
+      const r = await openDropdown(trigger, ctrl.inputEl);
+      opts = r.opts;
+      opened = r.opened || opts.length > 0;
     }
     const m = matchOptionItem(opts, rawValue, info.key, true);
     if (!m) {
-      if (opened) {
-        if (trigger.getAttribute('aria-expanded') === 'true') trigger.click();
-        else document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      }
+      if (opened) closeDropdown(trigger, ctrl.inputEl);
       return { ok: false };
     }
-    opts[m.idx].el.click();
+    // Click the option node; fall back to keyboard Enter on the focused trigger.
+    try {
+      activateEl(opts[m.idx].el);
+    } catch (e) {
+      try { (ctrl.inputEl || trigger).dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); } catch (_) { /* ignore */ }
+    }
     return { ok: true, unsure: true, reason: baseReason || m.reason || 'custom dropdown' };
+  }
+
+  // Fill ARIA combobox / searchable dropdown. Tries to type/filter then select a real option.
+  async function fillCombobox(ctrl, rawValue, info) {
+    const trigger = ctrl.el;
+    const inputEl = ctrl.inputEl || (trigger.tagName === 'INPUT' || trigger.tagName === 'TEXTAREA' ? trigger : null);
+    const baseReason = info.confidence === 'unsure' ? (info.reason || 'heuristic match') : '';
+    let opts = findListboxOptions(trigger);
+    let opened = false;
+
+    // Open popup if no options are currently visible.
+    if (!opts.length) {
+      const r = await openDropdown(trigger, inputEl);
+      opts = r.opts;
+      opened = r.opened || opts.length > 0;
+    }
+
+    // If we have a real input, type the value to filter remote/virtualized option lists.
+    let typed = false;
+    if (inputEl) {
+      try {
+        inputEl.focus && inputEl.focus({ preventScroll: true });
+      } catch (e) { try { inputEl.focus && inputEl.focus(); } catch (_) {} }
+      // Only type when empty or different to avoid clobbering unrelated user input.
+      const cur = String(inputEl.value || '').trim();
+      if (!cur || words(cur) !== words(rawValue)) {
+        try { nativeSet(inputEl, ''); fire(inputEl, ''); } catch (e) { /* ignore */ }
+        try { nativeSet(inputEl, String(rawValue)); fire(inputEl, String(rawValue)); } catch (e) { /* ignore */ }
+        typed = true;
+        // Give async option filtering time to render.
+        opts = await waitForOptions(trigger, 850);
+      }
+    }
+
+    // Try matching currently visible options.
+    let m = matchOptionItem(opts, rawValue, info.key, true);
+    // If no match after typing, wait a bit more (slow remote comboboxes).
+    if (!m && typed) {
+      opts = await waitForOptions(trigger, 500);
+      m = matchOptionItem(opts, rawValue, info.key, true);
+    }
+
+    if (m) {
+      try { activateEl(opts[m.idx].el); } catch (e) { /* ignore */ }
+      // Some comboboxes need Enter/blur to commit selection.
+      if (inputEl) {
+        try { inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); } catch (e) { /* ignore */ }
+        try { inputEl.blur && inputEl.blur(); } catch (e) { /* ignore */ }
+      }
+      const reason = baseReason || m.reason || (typed ? 'typed & selected dropdown option' : 'custom dropdown');
+      return { ok: true, unsure: true, reason: reason, highlightEl: inputEl || trigger };
+    }
+
+    // Fallback: if we typed into a combobox but no option node matched/clicked, keep typed value but mark unsure.
+    if (typed && inputEl && String(inputEl.value || '').trim()) {
+      try { inputEl.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); } catch (e) { /* ignore */ }
+      return { ok: true, unsure: true, reason: baseReason || 'typed into combobox (no exact option match)', highlightEl: inputEl };
+    }
+
+    if (opened) closeDropdown(trigger, inputEl);
+    return { ok: false };
   }
 
   /** Fills any control kind and returns a Promise resolving to { ok, unsure, reason, highlightEl }. */
   AFF.fillControl = async function (ctrl, rawValue, info) {
+    // Native text/select inputs.
     if (ctrl.kind === 'text' || ctrl.kind === 'select') {
       const r = AFF.fillElement(ctrl.el, rawValue, info);
       return Object.assign(r, { highlightEl: ctrl.el });
     }
+
     let reason = info.confidence === 'unsure' ? (info.reason || 'heuristic match') : '';
-    if (ctrl.kind === 'checkbox') {
+
+    // Combobox / searchable dropdown / datalist-backed input.
+    if (ctrl.kind === 'combobox' || ctrl.kind === 'datalist') {
+      const r = await fillCombobox(ctrl, rawValue, info);
+      return r;
+    }
+
+    // Single boolean control (checkbox or ARIA/native switch).
+    if (ctrl.kind === 'checkbox' || ctrl.kind === 'switch') {
       if (normalizeBool(rawValue) !== 'yes') return { ok: false };
       if (!toggleItem(ctrl.items[0], true)) return { ok: false };
       return { ok: true, unsure: !!reason, reason: reason, highlightEl: ctrl.items[0].target };
     }
+
+    // Custom dropdown trigger (button/listbox/menu style).
     if (ctrl.kind === 'customselect') {
       const r = await fillCustomSelect(ctrl, rawValue, info, reason);
       return Object.assign(r, { highlightEl: ctrl.el });
     }
+
+    // Multi-select groups (checkbox groups, or pill groups with multi-value payload).
     if (ctrl.kind === 'checkgroup' || (ctrl.kind === 'pills' && splitMulti(rawValue).length > 1)) {
       const wants = splitMulti(rawValue);
       const picked = [];
@@ -1370,6 +1655,8 @@
       if (fuzzy) reason = reason || 'partial option match';
       return { ok: true, unsure: !!reason, reason: reason, highlightEl: picked.length === 1 ? picked[0] : (ctrl.container || picked[0]) };
     }
+
+    // Single-choice group (radio / pills).
     const m = matchOptionItem(ctrl.items, rawValue, info.key, ctrl.customAria);
     if (!m) return { ok: false };
     if (!toggleItem(ctrl.items[m.idx], true)) return { ok: false };
