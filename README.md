@@ -11,15 +11,15 @@ Works in Chrome, Edge, Brave, and other Chromium browsers (Manifest V3, Chrome 1
 3. Click **Load unpacked** and pick the `fillonce` folder.
 4. Pin the toolbar icon. Serve `demo/` over HTTP (for example `python -m http.server 8000` inside `demo/`), fill `http://localhost:8000/demo-form.html`, press Submit, then open `http://127.0.0.1:8000/demo-form-2.html` to test cross-domain autofill.
 
-Content scripts run on all URLs (including `file://`). Browser-internal pages like `chrome://` / `edge://` still cannot be scripted by extensions.
+Content scripts run on HTTP/HTTPS URLs and `file://` pages (for local HTML files, enable **Allow access to file URLs** on FillOnce's **Details** page in `chrome://extensions`). Browser-internal pages like `chrome://` / `edge://` still cannot be scripted by extensions.
 
 ## How it works
 
 **Learning & normalization.** When you submit a form, press Enter, click a Submit/Next/Save button, or leave a page, FillOnce reads edited fields and normalizes them into canonical keys (`firstName`, `lastName`, `fullName`, `email`, `phone`, `dob`, `address1`, `city`, `state`, `postal`, `country`, `company`, `jobTitle`, `college`, `course`, `department`, `rollNumber`, `graduationYear`, etc.). Custom/qualified fields (such as *Father's Name* or *Permanent Address*) are normalized into deduplicated `x:` keys and value-checked so duplicates never pile up.
 
-**Matching & cross-control fill.** Fields are matched via `autocomplete`, visible label, `aria-label`, placeholder, `name`/`id`, and `type` (with English, Bengali, and Hindi keyword support). Values transfer across `<select>` (single and `multiple`), `<input type="radio">`, checkboxes (boolean Yes/No and multi-checkbox groups), choice pills, custom ARIA dropdowns, split `DD`/`MM`/`YYYY` birth dates, and cascading `Country -> State -> City` dropdowns.
+**Matching & cross-control fill.** Fields are matched via `autocomplete`, visible label, `aria-label`, placeholder, `name`/`id`, and `type` (with English, Bengali, and Hindi keyword support). Values transfer across `<select>` (single and `multiple`), `<datalist>`, `<input type="radio">`, checkboxes/switches (boolean Yes/No and multi-checkbox groups), choice pills, custom ARIA dropdowns/comboboxes, split `DD`/`MM`/`YYYY` birth dates, and cascading `Country -> State -> City` dropdowns.
 
-**Unsure highlights.** Confident matches flash briefly green. Heuristic or approximate matches (attribute-only guesses, nearby text, normalized custom aliases, partial dropdown matches, role-question matches from `Job title`, assumed date formats) are highlighted with a dashed amber outline and listed in the toast with **Looks good**, **Undo unsure**, and **Undo all**.
+**Unsure highlights & review alert.** Clicking into a form (or clicking the page fill pill / `Alt+Shift+F`) opens a centered closed-Shadow-DOM review alert showing each planned `Field -> Value`, flagging heuristic/approximate matches with amber badges (`from nearby text`, `partial option match`, assumed date formats) and keeping sensitive fields masked and unchecked until you confirm. After filling, confident fields flash green and unsure fields stay outlined in amber with **Looks good**, **Undo unsure**, and **Undo all**.
 
 **Changing values.** Typing a different value for a saved field prompts **Update**, **This site only**, or **Keep old**. Unanswered prompts are queued safely in the toolbar popup (with badge count) and in Settings, even across page navigation.
 
@@ -49,7 +49,7 @@ src/background.js            Message API, badge, shortcuts, context menu
 src/rpc.js                   Message helper for popup and options pages
 popup/                       Toolbar popup (site rules, quick fill/learn, pending queue)
 options/                     Full settings page (profiles, fields, rules, encryption, export/import)
-demo/                        Two local demo forms with different labels
+demo/                        Local demo, stress-test, and evaluation HTML forms
 test/classify.test.js        Node unit tests
 .github/workflows/test.yml   CI test & syntax workflow
 ```

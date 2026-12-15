@@ -19,6 +19,7 @@ function publicCfg(s, rule, host) {
     siteMode: rule.mode,
     ignoredFields: s.ignoredFields || [],
     askNewSites: s.askNewSites !== false,
+    previewBeforeFill: s.previewBeforeFill !== false,
     siteTrusted: s.askNewSites === false || siteTrusted(s, host)
   };
 }

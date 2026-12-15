@@ -14,6 +14,8 @@
   let cfgVal = null;
   let sessionSiteAllowed = false;
   let confirmOpen = false;
+  let openingPreview = false;
+  let pillForced = false;
   let lastGesture = 0;
   let lastClickTarget = null;
   let lastClickTime = 0;
@@ -21,6 +23,7 @@
   let scanTimer = null;
   let idleTimer = null;
   const attempted = new WeakSet();
+  const dismissedScopes = new WeakSet();
   const wired = new WeakSet();
   const dirty = new Set(); // elements edited/toggled by user since last flush
   const unsureEls = new Map(); // highlightEl -> { outline, prio, offset, offsetPrio, title, hadTitle, ctrlEls }
@@ -51,25 +54,69 @@
 
   // ------------------------------------------------------------------- UI
   const UI = (() => {
-    let host = null, shadow = null, toastEl = null, pillEl = null, timer = null;
+    let host = null, shadow = null, toastEl = null, pillEl = null, modalEl = null, keyHandler = null, timer = null;
     const CSS = `
-      :host{all:initial}
-      .wrap{position:fixed;right:16px;bottom:16px;display:flex;flex-direction:column;gap:8px;align-items:flex-end;
+      :host{all:initial;position:fixed;inset:0;z-index:2147483647;pointer-events:none;isolation:isolate}
+      .wrap{position:fixed;top:auto;left:auto;right:16px;bottom:16px;margin:0;padding:0;border:0;background:transparent;overflow:visible;
+        display:flex;flex-direction:column;gap:8px;align-items:flex-end;pointer-events:none;
         font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;z-index:2147483647}
       .toast{background:#111827;color:#f9fafb;border-radius:12px;padding:12px 14px;max-width:340px;min-width:220px;
-        box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08)}
+        box-shadow:0 10px 30px rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.08);pointer-events:auto}
       .t{font-weight:600;margin-bottom:2px}
       .l{color:#cbd5e1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       .l s{color:#94a3b8}
       .b{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
-      button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:6px 10px;background:#374151;color:#f9fafb}
+      button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:6px 10px;background:#374151;color:#f9fafb;transition:filter .12s,opacity .12s}
       button.p{background:#10b981;color:#052e22;font-weight:600}
-      button:hover{filter:brightness(1.12)}
-      .pill{background:#10b981;color:#052e22;font-weight:600;border-radius:999px;padding:9px 14px;box-shadow:0 6px 18px rgba(0,0,0,.3)}
-      @media (prefers-reduced-motion:no-preference){.toast{animation:in .18s ease-out}@keyframes in{from{transform:translateY(8px);opacity:0}}}
+      button.d{background:rgba(239,68,68,.18);color:#fca5a5}
+      button.g{background:transparent;color:#94a3b8;padding:4px 8px}
+      button:disabled{opacity:.45;cursor:not-allowed}
+      button:hover:not(:disabled){filter:brightness(1.12)}
+      .pill{background:#10b981;color:#052e22;font-weight:600;border-radius:999px;padding:9px 14px;box-shadow:0 6px 18px rgba(0,0,0,.3);pointer-events:auto}
+      dialog.overlay{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:16px;box-sizing:border-box;
+        background:rgba(15,23,42,.52);backdrop-filter:blur(4px);color:#f8fafc;pointer-events:auto;z-index:2147483647;
+        font:13px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+      dialog.overlay[open]{display:flex;align-items:center;justify-content:center}
+      dialog.overlay::backdrop{background:transparent}
+      .modal{background:#0f172a;color:#f8fafc;width:min(480px,100%);max-height:min(82vh,600px);border-radius:16px;
+        border:1px solid rgba(148,163,184,.2);box-shadow:0 24px 60px rgba(0,0,0,.55);display:flex;flex-direction:column;overflow:hidden}
+      .mh{padding:14px 16px 10px;border-bottom:1px solid rgba(148,163,184,.14);display:flex;flex-direction:column;gap:8px}
+      .mh-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+      .mt{font-size:15px;font-weight:650;color:#f8fafc;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .meta{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+      .chip{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:rgba(148,163,184,.16);color:#cbd5e1}
+      .chip.warn{background:rgba(245,158,11,.18);color:#fcd34d}
+      .link{margin-left:auto;background:transparent;color:#34d399;padding:2px 6px;font-size:12px;font-weight:600}
+      .mlist{padding:10px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:6px}
+      .mdiv{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:#94a3b8;margin-top:6px}
+      .mrow{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(30,41,59,.75);
+        border:1px solid rgba(148,163,184,.12);cursor:pointer;transition:border-color .12s,background .12s}
+      .mrow:hover{border-color:rgba(16,185,129,.45);background:rgba(30,41,59,.95)}
+      .mrow input[type=checkbox]{margin:3px 0 0;accent-color:#10b981;width:15px;height:15px;flex-shrink:0;cursor:pointer}
+      .mrow-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:2px}
+      .mrow-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+      .mrow-lbl{font-weight:600;color:#e2e8f0}
+      .badge{font-size:10.5px;font-weight:600;padding:1px 6px;border-radius:6px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .badge.unsure{background:rgba(245,158,11,.2);color:#fbbf24}
+      .badge.sens{background:rgba(244,63,94,.2);color:#fda4af}
+      .mrow-val{color:#94a3b8;font-size:12.5px;word-break:break-word}
+      .mrow.on .mrow-val{color:#cbd5e1}
+      .mf{padding:12px 16px;border-top:1px solid rgba(148,163,184,.14);display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:wrap;background:#0b1220}
+      .mf .spacer{margin-right:auto}
+      @media (prefers-reduced-motion:no-preference){
+        .toast{animation:in .18s ease-out}
+        .modal{animation:pop .16s ease-out}
+        @keyframes in{from{transform:translateY(8px);opacity:0}}
+        @keyframes pop{from{transform:scale(.96);opacity:0}}
+      }
     `;
     function ensure() {
-      if (host && host.isConnected) return;
+      const root = document.documentElement || document.body;
+      if (host && host.isConnected) {
+        // Keep FillOnce host at the end of <html> so CSS z-index stays above portals appended later.
+        if (!modalEl && root && root.lastElementChild !== host) root.append(host);
+        return;
+      }
       host = document.createElement('div');
       host.setAttribute('data-fillonce', '');
       shadow = host.attachShadow({ mode: 'closed' });
@@ -77,12 +124,32 @@
       st.textContent = CSS;
       const wrap = document.createElement('div');
       wrap.className = 'wrap';
+      if ('showPopover' in wrap) wrap.setAttribute('popover', 'manual');
       shadow.append(st, wrap);
-      (document.body || document.documentElement).append(host);
-      toastEl = null; pillEl = null;
+      if (root) root.append(host);
+      toastEl = null; pillEl = null; modalEl = null;
     }
-    const wrapEl = () => shadow.querySelector('.wrap');
-    function hide() { clearTimeout(timer); confirmOpen = false; if (toastEl) { toastEl.remove(); toastEl = null; } }
+    const wrapEl = () => shadow && shadow.querySelector('.wrap');
+    function syncWrapLayer() {
+      const w = wrapEl();
+      if (!w || !w.showPopover) return;
+      if (toastEl || pillEl) {
+        try { if (w.matches(':popover-open')) w.hidePopover(); } catch (e) { /* ignore */ }
+        try { w.showPopover(); } catch (e) { /* ignore */ }
+      } else {
+        try { if (w.matches(':popover-open')) w.hidePopover(); } catch (e) { /* ignore */ }
+      }
+    }
+    function hide() { clearTimeout(timer); if (!modalEl) confirmOpen = false; if (toastEl) { toastEl.remove(); toastEl = null; syncWrapLayer(); } }
+    function hidePreview() {
+      if (keyHandler) { window.removeEventListener('keydown', keyHandler, true); keyHandler = null; }
+      if (modalEl) {
+        try { if (modalEl.open && modalEl.close) modalEl.close(); } catch (e) { /* ignore */ }
+        modalEl.remove();
+        modalEl = null;
+      }
+      confirmOpen = false;
+    }
     function show(o) {
       ensure(); hide();
       const el = document.createElement('div');
@@ -110,7 +177,141 @@
       }
       wrapEl().prepend(el);
       toastEl = el;
+      syncWrapLayer();
       if (o.ttl) timer = setTimeout(() => { hide(); o.onExpire && o.onExpire(); }, o.ttl);
+    }
+    function preview(o) {
+      hide(); hidePreview(); hidePill(); ensure();
+      confirmOpen = true;
+      const overlay = document.createElement('dialog');
+      overlay.className = 'overlay';
+      const modal = document.createElement('div');
+      modal.className = 'modal';
+      modal.setAttribute('role', 'dialog');
+      modal.setAttribute('aria-modal', 'true');
+      modal.setAttribute('aria-label', o.title || 'Review autofill');
+
+      const mh = document.createElement('div'); mh.className = 'mh';
+      const top = document.createElement('div'); top.className = 'mh-top';
+      const h = document.createElement('h2'); h.className = 'mt'; h.textContent = o.title;
+      const xBtn = document.createElement('button'); xBtn.type = 'button'; xBtn.className = 'g'; xBtn.textContent = '✕';
+      xBtn.setAttribute('aria-label', 'Close');
+      top.append(h, xBtn);
+
+      const meta = document.createElement('div'); meta.className = 'meta';
+      if (o.profileName) {
+        const c = document.createElement('span'); c.className = 'chip'; c.textContent = 'Profile: ' + o.profileName; meta.append(c);
+      }
+      if (o.ctxLabel && o.ctxCategory !== 'general') {
+        const c = document.createElement('span');
+        c.className = 'chip' + (o.ctxCategory === 'banking' || o.ctxCategory === 'app' ? ' warn' : '');
+        c.textContent = o.ctxLabel;
+        meta.append(c);
+      }
+      const toggleBtn = document.createElement('button'); toggleBtn.type = 'button'; toggleBtn.className = 'link';
+      meta.append(toggleBtn);
+      mh.append(top, meta);
+
+      const list = document.createElement('div'); list.className = 'mlist';
+      const items = o.items || [];
+      const normal = items.filter((it) => !it.sensitive);
+      const sens = items.filter((it) => it.sensitive);
+      const rowRefs = [];
+
+      const renderRows = (arr) => {
+        arr.forEach((it) => {
+          const row = document.createElement('label');
+          row.className = 'mrow' + (it.checked ? ' on' : '');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox';
+          cb.checked = !!it.checked;
+          const body = document.createElement('div'); body.className = 'mrow-body';
+          const rTop = document.createElement('div'); rTop.className = 'mrow-top';
+          const lbl = document.createElement('span'); lbl.className = 'mrow-lbl'; lbl.textContent = it.info.label;
+          rTop.append(lbl);
+          if (it.sensitive) {
+            const b = document.createElement('span'); b.className = 'badge sens'; b.textContent = 'Sensitive'; rTop.append(b);
+          } else if (it.unsure) {
+            const b = document.createElement('span'); b.className = 'badge unsure'; b.textContent = 'Check · ' + (it.reason || 'review'); rTop.append(b);
+          }
+          const valEl = document.createElement('div'); valEl.className = 'mrow-val';
+          const updateVal = () => {
+            it.checked = cb.checked;
+            row.classList.toggle('on', cb.checked);
+            valEl.textContent = (it.sensitive && !cb.checked) ? o.mask(it.display) : it.display;
+          };
+          updateVal();
+          cb.addEventListener('change', () => { updateVal(); syncCounts(); });
+          body.append(rTop, valEl);
+          row.append(cb, body);
+          list.append(row);
+          rowRefs.push({ item: it, cb: cb, updateVal: updateVal });
+        });
+      };
+
+      renderRows(normal);
+      if (sens.length) {
+        const div = document.createElement('div'); div.className = 'mdiv'; div.textContent = 'Sensitive fields (opt-in)';
+        list.append(div);
+        renderRows(sens);
+      }
+
+      const mf = document.createElement('div'); mf.className = 'mf';
+      const countButtons = [];
+      (o.buttons || []).forEach((bt, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        if (bt.cls) btn.className = bt.cls;
+        if (bt.spacer) btn.classList.add('spacer');
+        btn.textContent = bt.countLabel ? bt.countLabel(0) : bt.label;
+        btn.addEventListener('click', (e) => { e.stopPropagation(); hidePreview(); bt.run && bt.run(); });
+        mf.append(btn);
+        if (bt.countLabel) countButtons.push({ btn: btn, fn: bt.countLabel });
+        if (idx === 0) btn._isFirst = true;
+      });
+
+      const syncCounts = () => {
+        const selCount = items.filter((it) => it.checked).length;
+        countButtons.forEach(({ btn, fn }) => {
+          btn.textContent = fn(selCount);
+          btn.disabled = selCount === 0;
+        });
+        const togglePool = normal.length ? normal : items;
+        const allChecked = togglePool.every((it) => it.checked);
+        toggleBtn.textContent = allChecked ? 'Uncheck all' : 'Select all';
+      };
+
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pool = normal.length ? normal : items;
+        const targetState = !pool.every((it) => it.checked);
+        rowRefs.forEach(({ item, cb, updateVal }) => {
+          if (!normal.length || !item.sensitive) {
+            cb.checked = targetState;
+            updateVal();
+          }
+        });
+        syncCounts();
+      });
+
+      const cancelNow = () => { hidePreview(); o.onCancel && o.onCancel(); };
+      overlay.addEventListener('cancel', (e) => { e.preventDefault(); cancelNow(); });
+      xBtn.addEventListener('click', (e) => { e.stopPropagation(); cancelNow(); });
+      overlay.addEventListener('click', (e) => { if (e.target === overlay) cancelNow(); });
+      modal.addEventListener('click', (e) => { e.stopPropagation(); });
+      keyHandler = (e) => {
+        if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelNow(); }
+      };
+      window.addEventListener('keydown', keyHandler, true);
+
+      syncCounts();
+      modal.append(mh, list, mf);
+      overlay.append(modal);
+      shadow.append(overlay);
+      modalEl = overlay;
+      try { overlay.showModal(); } catch (e) { overlay.setAttribute('open', ''); }
+      const focusTarget = mf.querySelector('button.p') || mf.querySelector('button');
+      if (focusTarget) try { focusTarget.focus({ preventScroll: true }); } catch (e) { /* ignore */ }
     }
     function pill(text, run) {
       ensure();
@@ -121,9 +322,10 @@
         wrapEl().append(pillEl);
       }
       pillEl.textContent = text; pillEl._run = run;
+      syncWrapLayer();
     }
-    function hidePill() { if (pillEl) { pillEl.remove(); pillEl = null; } }
-    return { show: show, hide: hide, pill: pill, hidePill: hidePill };
+    function hidePill() { if (pillEl) { pillEl.remove(); pillEl = null; syncWrapLayer(); } }
+    return { show: show, hide: hide, preview: preview, hidePreview: hidePreview, pill: pill, hidePill: hidePill };
   })();
 
   function flash(el) {
@@ -176,7 +378,7 @@
 
   function ctrlTouches(ctrl, node) {
     if (!node) return false;
-    if (ctrl.el === node || ctrl.focusEl === node || (ctrl.el && ctrl.el.contains && ctrl.el.contains(node))) return true;
+    if (ctrl.el === node || ctrl.focusEl === node || ctrl.inputEl === node || (ctrl.el && ctrl.el.contains && ctrl.el.contains(node))) return true;
     return !!(ctrl.items && ctrl.items.some((it) => it.el === node || it.target === node || (it.target && it.target.contains && it.target.contains(node))));
   }
 
@@ -248,15 +450,100 @@
 
   function showSensitivePill(sensLabels) {
     if (!sensLabels || !sensLabels.length) return;
-    UI.pill('Fill sensitive: ' + sensLabels.slice(0, 2).join(', '), () => fillFields(controlsOf(document), true, null, 0, [], true));
+    UI.pill('Fill sensitive: ' + sensLabels.slice(0, 2).join(', '), async () => {
+      const cfg = await getCfg(true);
+      if (cfg && cfg.settings && cfg.settings.previewBeforeFill !== false) {
+        openPreview(controlsOf(document), { scope: document, manual: true, onlySensitive: true });
+      } else {
+        fillFields(controlsOf(document), true, null, 0, [], true);
+      }
+    });
   }
 
-  async function fillFields(controls, manual, skipNode, cascadeDepth, prevDone, includeSensitive) {
+  function maskPreview(v) {
+    const s = String(v || '').trim();
+    if (!s || s.length <= 4) return '••••';
+    return '•'.repeat(Math.min(8, s.length - 2)) + s.slice(-2);
+  }
+
+  function showFillToast(done, allDone, cfg, sensLabels, includeSensitive) {
+    const unsureDone = allDone.filter((d) => d.unsure);
+    if (done.length) {
+      UI.hidePill();
+      if (!cfg || cfg.settings.showToasts) {
+        if (unsureDone.length) {
+          const lines = unsureDone.slice(0, 3).map((u) => u.label + ' (' + u.reason + ')');
+          if (unsureDone.length > 3) lines.push('+' + (unsureDone.length - 3) + ' more highlighted in amber');
+          const btns = [{ label: 'Looks good', primary: true, run: () => clearUnsure(unsureDone) }];
+          if (unsureDone.length < allDone.length) btns.push({ label: 'Undo unsure', run: () => undoFill(unsureDone) });
+          btns.push({ label: unsureDone.length < allDone.length ? 'Undo all' : 'Undo', run: () => undoFill(allDone) });
+          if (sensLabels.length && !includeSensitive) btns.push({ label: 'Fill ' + sensLabels[0], run: () => fillFields(controlsOf(document), true, null, 0, allDone, true) });
+          UI.show({
+            title: unsureDone.length === allDone.length
+              ? 'Filled ' + allDone.length + (allDone.length === 1 ? ' field' : ' fields') + ' — please check'
+              : 'Filled ' + allDone.length + ' fields (' + unsureDone.length + ' need a check)',
+            lines: lines,
+            buttons: btns,
+            ttl: 12000
+          });
+        } else {
+          const btns = [{ label: 'Undo', run: () => undoFill(allDone) }];
+          if (sensLabels.length && !includeSensitive) btns.push({ label: 'Fill ' + sensLabels[0], run: () => fillFields(controlsOf(document), true, null, 0, allDone, true) });
+          btns.push({ label: 'Dismiss' });
+          UI.show({
+            title: 'Filled ' + allDone.length + (allDone.length === 1 ? ' field' : ' fields'),
+            buttons: btns,
+            ttl: 6000
+          });
+        }
+      }
+      if (sensLabels.length && !includeSensitive) showSensitivePill(sensLabels);
+    }
+  }
+
+  async function executeEntries(entries, opts) {
+    opts = opts || {};
+    const depth = opts.cascadeDepth || 0;
+    const done = [];
+    for (const it of entries) {
+      const prev = AFF.snapshotControl(it.ctrl);
+      const r = await AFF.fillControl(it.ctrl, it.rawValue, it.info);
+      const cascadeWait = !r.ok && (it.ctrl.kind === 'select' || it.ctrl.kind === 'customselect' || it.ctrl.kind === 'combobox' || it.ctrl.kind === 'datalist') && (it.info.key === 'state' || it.info.key === 'city');
+      if (!cascadeWait) attempted.add(it.idEl);
+      if (r.ok) {
+        const hEl = r.highlightEl || it.idEl;
+        const gEls = it.ctrl.items ? it.ctrl.items.reduce((a, o) => a.concat([o.el, o.target]), [it.ctrl.el]) : [hEl];
+        done.push({ ctrl: it.ctrl, el: it.idEl, highlightEl: hEl, prev: prev, unsure: r.unsure, key: it.info.key, label: it.info.label, reason: r.reason });
+        if (r.unsure) markUnsure(hEl, r.reason, gEls); else flash(hEl);
+      }
+    }
+
+    const allDone = (opts.prevDone || []).concat(done);
+    const sensLabels = opts.sensLabels || [];
+    if (done.length) {
+      pillForced = false;
+      showFillToast(done, allDone, opts.cfg, sensLabels, opts.includeSensitive);
+    } else if (sensLabels.length && opts.manual) {
+      showSensitivePill(sensLabels);
+    }
+
+    const hasCascade = done.some((d) => d.key === 'country' || d.key === 'state');
+    if (hasCascade && depth < 2) {
+      setTimeout(() => {
+        fillFields(controlsOf(document), opts.manual, null, depth + 1, allDone, opts.includeSensitive, opts.approvedKeys, opts.excludedEls);
+      }, 450);
+    }
+    return { count: done.length, unsure: done.filter((d) => d.unsure).length, sensitivePending: sensLabels.length, locked: !!(opts.cfg && opts.cfg.locked) };
+  }
+
+  async function fillFields(controls, manual, skipNode, cascadeDepth, prevDone, includeSensitive, approvedKeys, excludedEls) {
     const depth = cascadeDepth || 0;
     const cfg = await getCfg(manual);
     if (!cfg || !cfg.active || cfg.locked) return { count: 0, unsure: 0, locked: !!(cfg && cfg.locked) };
     const pageCtx = AFF.detectPageContext(HOST, document.title || '', controls);
-    const items = inspectControls(controls, manual, skipNode, pageCtx, cfg);
+    let items = inspectControls(controls, manual, skipNode, pageCtx, cfg);
+    if (excludedEls) items = items.filter((x) => !excludedEls.has(x.idEl));
+    if (approvedKeys) items = items.filter((x) => approvedKeys.has(x.key) || (x.norm && approvedKeys.has(x.norm)));
     const targetItems = includeSensitive ? items : items.filter((x) => !x.sensitive);
     const sensItems = includeSensitive ? [] : items.filter((x) => x.sensitive);
 
@@ -269,71 +556,137 @@
     }
 
     const ignored = new Set((cfg.settings && cfg.settings.ignoredFields) || []);
-    const done = [];
+    const entries = [];
     if (pay && pay.active && !pay.locked && pay.values) {
       for (const it of targetItems) {
         const found = resolveItemFromPayload(it, pay, ignored);
-        if (!found) continue;
-        const prev = AFF.snapshotControl(it.ctrl);
-        const r = await AFF.fillControl(it.ctrl, found.value, found.info);
-        const cascadeWait = !r.ok && (it.ctrl.kind === 'select' || it.ctrl.kind === 'customselect') && (found.info.key === 'state' || found.info.key === 'city');
-        if (!cascadeWait) attempted.add(it.idEl);
-        if (r.ok) {
-          const hEl = r.highlightEl || it.idEl;
-          const gEls = it.ctrl.items ? it.ctrl.items.reduce((a, o) => a.concat([o.el, o.target]), [it.ctrl.el]) : [hEl];
-          done.push({ ctrl: it.ctrl, el: it.idEl, highlightEl: hEl, prev: prev, unsure: r.unsure, key: found.info.key, label: found.info.label, reason: r.reason });
-          if (r.unsure) markUnsure(hEl, r.reason, gEls); else flash(hEl);
-        }
+        if (found) entries.push({ ctrl: it.ctrl, idEl: it.idEl, info: found.info, rawValue: found.value });
       }
     }
 
     let sensLabels = [];
-    if (sensItems.length && depth === 0) {
+    if (sensItems.length && depth === 0 && !approvedKeys) {
       const cm = await queryCounts(sensItems);
       if (cm && cm.sensitiveCount > 0) sensLabels = cm.sensitiveLabels || [];
     }
 
-    const allDone = (prevDone || []).concat(done);
-    const unsureDone = allDone.filter((d) => d.unsure);
-    if (done.length) {
-      UI.hidePill();
-      if (!cfg || cfg.settings.showToasts) {
-        if (unsureDone.length) {
-          const lines = unsureDone.slice(0, 3).map((u) => u.label + ' (' + u.reason + ')');
-          if (unsureDone.length > 3) lines.push('+' + (unsureDone.length - 3) + ' more highlighted in amber');
-          const btns = [{ label: 'Looks good', primary: true, run: () => clearUnsure(unsureDone) }];
-          if (unsureDone.length < allDone.length) btns.push({ label: 'Undo unsure', run: () => undoFill(unsureDone) });
-          btns.push({ label: unsureDone.length < allDone.length ? 'Undo all' : 'Undo', run: () => undoFill(allDone) });
-          if (sensLabels.length) btns.push({ label: 'Fill ' + sensLabels[0], run: () => fillFields(controlsOf(document), true, null, 0, allDone, true) });
-          UI.show({
-            title: unsureDone.length === allDone.length
-              ? 'Filled ' + allDone.length + (allDone.length === 1 ? ' field' : ' fields') + ' — please check'
-              : 'Filled ' + allDone.length + ' fields (' + unsureDone.length + ' need a check)',
-            lines: lines,
-            buttons: btns,
-            ttl: 12000
-          });
-        } else {
-          const btns = [{ label: 'Undo', run: () => undoFill(allDone) }];
-          if (sensLabels.length) btns.push({ label: 'Fill ' + sensLabels[0], run: () => fillFields(controlsOf(document), true, null, 0, allDone, true) });
-          btns.push({ label: 'Dismiss' });
-          UI.show({
-            title: 'Filled ' + allDone.length + (allDone.length === 1 ? ' field' : ' fields'),
-            buttons: btns,
-            ttl: 6000
-          });
-        }
-      }
-      if (sensLabels.length) showSensitivePill(sensLabels);
-    } else if (sensLabels.length && manual) {
-      showSensitivePill(sensLabels);
-    }
+    return executeEntries(entries, {
+      cfg: cfg,
+      manual: manual,
+      cascadeDepth: depth,
+      prevDone: prevDone,
+      includeSensitive: includeSensitive,
+      sensLabels: sensLabels,
+      approvedKeys: approvedKeys,
+      excludedEls: excludedEls
+    });
+  }
 
-    const hasCascade = done.some((d) => d.key === 'country' || d.key === 'state');
-    if (hasCascade && depth < 2) {
-      setTimeout(() => { fillFields(controlsOf(document), manual, null, depth + 1, allDone, includeSensitive); }, 450);
+  async function openPreview(controls, opts) {
+    opts = opts || {};
+    if (confirmOpen || openingPreview) return { previewed: false, count: 0 };
+    openingPreview = true;
+    try {
+      const cfg = await getCfg(opts.manual);
+      if (!cfg || !cfg.active || cfg.locked) return { previewed: false, count: 0, locked: !!(cfg && cfg.locked) };
+      const pageCtx = AFF.detectPageContext(HOST, document.title || '', controls);
+      const allItems = inspectControls(controls, opts.manual, opts.skipNode, pageCtx, cfg);
+      const inspectSet = opts.onlySensitive ? allItems.filter((x) => x.sensitive) : allItems;
+      if (!inspectSet.length) return { previewed: false, count: 0 };
+
+      const keys = inspectSet.map((x) => x.key).filter(Boolean);
+      const norms = inspectSet.map((x) => x.norm).filter(Boolean);
+      const roleOpts = inspectSet.map((x) => x.roleOpts).filter(Boolean);
+      const pay = await rpc('getFillData', { host: HOST, keys: keys, norms: norms, roleOpts: roleOpts });
+      if (!pay || !pay.active || pay.locked || !pay.values) return { previewed: false, count: 0, locked: !!(pay && pay.locked) };
+
+      const ignored = new Set((cfg.settings && cfg.settings.ignoredFields) || []);
+      const plan = [];
+      for (const it of inspectSet) {
+        const found = resolveItemFromPayload(it, pay, ignored);
+        if (!found) continue;
+        const pv = AFF.previewControl ? AFF.previewControl(it.ctrl, found.value, found.info) : { ok: true, display: found.value, unsure: found.info.confidence === 'unsure', reason: found.info.reason || '' };
+        if (!pv || !pv.ok) continue;
+        plan.push({
+          ctrl: it.ctrl,
+          idEl: it.idEl,
+          norm: it.norm,
+          info: found.info,
+          rawValue: found.value,
+          display: pv.display,
+          unsure: !!pv.unsure,
+          reason: pv.reason || '',
+          sensitive: it.sensitive,
+          checked: opts.onlySensitive ? it.sensitive : !it.sensitive
+        });
+      }
+
+      const normal = plan.filter((x) => !x.sensitive);
+      const sens = plan.filter((x) => x.sensitive);
+      if (!plan.length) {
+        if (opts.manual) UI.show({ title: 'Nothing ready to fill', lines: ['No matching fields with saved values were found on this page.'], buttons: [{ label: 'OK' }], ttl: 3500 });
+        return { previewed: false, count: 0 };
+      }
+      if (!opts.manual && !opts.onlySensitive && !normal.length && sens.length) {
+        showSensitivePill(sens.map((x) => x.info.label));
+        return { previewed: false, count: 0, sensitivePending: sens.length };
+      }
+
+      const needsTrust = cfg.settings && cfg.settings.askNewSites && !cfg.settings.siteTrusted && !sessionSiteAllowed;
+      const runConfirmed = async () => {
+        if (opts.scope) dismissedScopes.add(opts.scope);
+        const chosen = plan.filter((x) => x.checked);
+        const unchecked = plan.filter((x) => !x.checked);
+        const excludedEls = new WeakSet();
+        unchecked.forEach((x) => {
+          excludedEls.add(x.idEl);
+          if (!opts.manual && !x.sensitive) attempted.add(x.idEl);
+        });
+        if (!chosen.length) { refreshPill(pageCtx, true); return; }
+        const approvedKeys = new Set();
+        chosen.forEach((x) => {
+          if (x.info && x.info.key) approvedKeys.add(x.info.key);
+          if (x.norm) approvedKeys.add(x.norm);
+        });
+        const leftSens = plan.filter((x) => x.sensitive && !x.checked).map((x) => x.info.label);
+        await executeEntries(chosen, {
+          cfg: cfg,
+          manual: opts.manual,
+          cascadeDepth: 0,
+          includeSensitive: chosen.some((x) => x.sensitive),
+          sensLabels: leftSens,
+          approvedKeys: approvedKeys,
+          excludedEls: excludedEls
+        });
+      };
+
+      const buttons = needsTrust ? [
+        { label: 'Allow & fill', cls: 'p', countLabel: (n) => 'Allow & fill (' + n + ')', run: async () => { sessionSiteAllowed = true; await rpc('trustSite', { host: HOST }); cfgPromise = null; cfgVal = null; await runConfirmed(); } },
+        { label: 'Just once', countLabel: (n) => 'Just once (' + n + ')', run: async () => { sessionSiteAllowed = true; await runConfirmed(); } },
+        { label: 'Block site', cls: 'd spacer', run: async () => { pillForced = false; if (opts.scope) dismissedScopes.add(opts.scope); await rpc('toggleSite', { host: HOST, disabled: true }); cfgPromise = null; cfgVal = null; UI.hidePill(); } },
+        { label: 'Cancel', cls: 'g', run: () => { if (opts.scope) dismissedScopes.add(opts.scope); refreshPill(pageCtx, true); } }
+      ] : [
+        { label: 'Cancel', cls: 'g', run: () => { if (opts.scope) dismissedScopes.add(opts.scope); refreshPill(pageCtx, true); } },
+        { label: 'Fill selected', cls: 'p', countLabel: (n) => 'Fill ' + n + (n === 1 ? ' field' : ' fields'), run: runConfirmed }
+      ];
+
+      UI.preview({
+        title: needsTrust ? ('Allow FillOnce on ' + HOST + '?') : ('Review autofill · ' + HOST),
+        profileName: pay.profileName || cfg.profileName,
+        ctxCategory: pageCtx.category,
+        ctxLabel: pageCtx.label,
+        items: plan,
+        mask: maskPreview,
+        buttons: buttons,
+        onCancel: () => {
+          if (opts.scope) dismissedScopes.add(opts.scope);
+          refreshPill(pageCtx, true);
+        }
+      });
+      return { previewed: true, count: plan.length };
+    } finally {
+      openingPreview = false;
     }
-    return { count: done.length, unsure: done.filter((d) => d.unsure).length, sensitivePending: sensLabels.length, locked: !!(cfg && cfg.locked) };
   }
 
   function undoFill(items) {
@@ -343,13 +696,14 @@
     });
   }
 
-  async function refreshPill(ctx) {
+  async function refreshPill(ctx, force) {
+    if (force) pillForced = true;
     const cfg = await getCfg();
     const controls = controlsOf(document);
     const pageCtx = ctx || AFF.detectPageContext(HOST, document.title || '', controls);
     const mode = effectiveMode(cfg, pageCtx);
     const needsTrust = cfg && cfg.settings && cfg.settings.askNewSites && !cfg.settings.siteTrusted && !sessionSiteAllowed;
-    if (!cfg || !cfg.active || cfg.locked || (mode !== 'manual' && !needsTrust)) return UI.hidePill();
+    if (!cfg || !cfg.active || cfg.locked || (!pillForced && mode !== 'manual' && !needsTrust)) return UI.hidePill();
     const items = inspectControls(controls, false, null, pageCtx, cfg);
     const cm = await queryCounts(items);
     if (!cm || cm.locked) return UI.hidePill();
@@ -359,6 +713,10 @@
         ? prefix + '(' + cm.normalCount + ')'
         : prefix + cm.normalCount + (cm.normalCount === 1 ? ' field' : ' fields');
       UI.pill(label, async () => {
+        if (cfg.settings && cfg.settings.previewBeforeFill !== false) {
+          openPreview(controlsOf(document), { scope: document, manual: true });
+          return;
+        }
         if (needsTrust && !CROSS_FRAME) {
           sessionSiteAllowed = true;
           await rpc('trustSite', { host: HOST });
@@ -386,7 +744,7 @@
     const mode = effectiveMode(cfg, pageCtx);
     const needsTrust = cfg.settings.askNewSites && !cfg.settings.siteTrusted && !sessionSiteAllowed;
     if (mode === 'auto' && !needsTrust) await fillFields(controls, false);
-    else if (mode === 'manual' || (mode === 'auto' && needsTrust)) await refreshPill(pageCtx);
+    else if (mode === 'manual' || (mode === 'auto' && needsTrust) || pillForced) await refreshPill(pageCtx, pillForced);
     else UI.hidePill();
   }
   function scheduleScan(ms) { clearTimeout(scanTimer); scanTimer = setTimeout(scan, ms || 350); }
@@ -541,6 +899,7 @@
   }
 
   async function onFocusIn(e) {
+    if (confirmOpen || openingPreview) return;
     const el = (e.composedPath && e.composedPath()[0]) || e.target;
     if (!isChoiceNode(el)) return;
     if (Date.now() - lastGesture > 1000) return; // fill only after a real user gesture
@@ -553,8 +912,12 @@
     const pageCtx = AFF.detectPageContext(HOST, document.title || '', controls);
     if (effectiveMode(cfg, pageCtx) === 'manual') return;
     const skipNode = (Date.now() - lastClickTime < 400) ? (lastClickTarget || el) : null;
+    if (cfg.settings && cfg.settings.previewBeforeFill !== false) {
+      if (dismissedScopes.has(scope)) return;
+      await openPreview(controls, { scope: scope, manual: false, skipNode: skipNode });
+      return;
+    }
     if (cfg.settings && cfg.settings.askNewSites && !cfg.settings.siteTrusted && !sessionSiteAllowed) {
-      if (confirmOpen) return;
       const items = inspectControls(controls, false, skipNode, pageCtx, cfg);
       const cm = await queryCounts(items);
       if (!cm || cm.locked) return;
@@ -589,28 +952,49 @@
   ['keydown', 'touchstart'].forEach((t) =>
     window.addEventListener(t, (e) => { if (e.isTrusted) lastGesture = Date.now(); }, true));
 
+  function resolvePopupTrigger(opt) {
+    const box = opt.closest && opt.closest('[role=listbox],[role=menu],[role=tree]');
+    if (box) {
+      const rn = opt.getRootNode ? opt.getRootNode() : document;
+      if (box.id && rn && rn.querySelector) {
+        const esc = (typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(box.id) : box.id.replace(/["\\]/g, '\\$&');
+        const owner = rn.querySelector('[aria-controls~="' + esc + '"],[aria-owns~="' + esc + '"]');
+        if (owner) return owner;
+      }
+      const prev = box.previousElementSibling;
+      if (prev && prev.matches && prev.matches('[role=combobox],[aria-haspopup=listbox],[aria-haspopup=menu],[aria-haspopup=true]')) return prev;
+    }
+    if (lastListboxTrigger && lastListboxTrigger.isConnected) return lastListboxTrigger;
+    const ae = document.activeElement;
+    if (ae && ae.closest) {
+      const ac = ae.closest('[role=combobox],[aria-haspopup=listbox],[aria-haspopup=menu],[aria-haspopup=true]');
+      if (ac) return ac;
+    }
+    return box || opt;
+  }
+
   document.addEventListener('submit', () => flush('submit'), true);
   document.addEventListener('click', (e) => {
     if (!e.isTrusted) return;
     const raw = (e.composedPath && e.composedPath()[0]) || e.target;
 
-    // Track the trigger for custom dropdown/combobox widgets so option clicks can be attributed to it.
-    const lbTrig = raw && raw.closest && raw.closest('[role=listbox],[aria-haspopup=listbox],[aria-haspopup=menu],[role=combobox]');
-    if (lbTrig && lbTrig.tagName !== 'INPUT' && lbTrig.tagName !== 'TEXTAREA') lastListboxTrigger = lbTrig;
-
-    // Direct choice controls (radio/checkbox/switch/pressed pill).
-    const choice = raw && raw.closest && raw.closest('[role=radio],[role=checkbox],[role=switch],[role=menuitemradio],[role=menuitemcheckbox],[aria-pressed]');
-    if (choice) {
-      unmarkUnsure(choice);
-      dirty.add(choice);
-      scheduleIdleFlush();
-    } else if (raw && raw.closest && raw.closest('[role=option],[role=menuitemradio],[role=menuitemcheckbox]')) {
-      // Option picked from a portal/custom popup: mark the trigger dirty so we learn the selected value.
-      const combo = lastListboxTrigger || (document.activeElement && document.activeElement.closest && document.activeElement.closest('[role=combobox],[aria-haspopup=listbox],[aria-haspopup=menu]'));
-      const target = combo || raw.closest('[role=option],[role=menuitemradio],[role=menuitemcheckbox]');
+    // Option picked from a custom popup/menu: resolve back to its owning trigger/combobox input.
+    const opt = raw && raw.closest && raw.closest('[role=option],[role=menuitemradio],[role=menuitemcheckbox]');
+    if (opt) {
+      const target = resolvePopupTrigger(opt);
       unmarkUnsure(target);
       dirty.add(target);
       scheduleIdleFlush();
+    } else {
+      const trig = raw && raw.closest && raw.closest('[role=combobox],[aria-haspopup=listbox],[aria-haspopup=menu],[aria-haspopup=true]');
+      if (trig) lastListboxTrigger = trig;
+      // Direct choice controls (radio/checkbox/switch/pressed pill).
+      const choice = raw && raw.closest && raw.closest('[role=radio],[role=checkbox],[role=switch],[aria-pressed]');
+      if (choice) {
+        unmarkUnsure(choice);
+        dirty.add(choice);
+        scheduleIdleFlush();
+      }
     }
 
     // Learn on likely "submit/save/next" button clicks.
@@ -651,7 +1035,13 @@
   chrome.runtime.onMessage.addListener((msg, sender, send) => {
     if (!msg || !msg.af) return;
     if (msg.type === 'fillNow') {
-      fillFields(controlsOf(document), true).then((r) => {
+      (async () => {
+        const cfg = !msg.reqId ? await getCfg(true) : null;
+        if (!msg.reqId && cfg && cfg.settings && cfg.settings.previewBeforeFill !== false) {
+          return openPreview(controlsOf(document), { scope: document, manual: true });
+        }
+        return fillFields(controlsOf(document), true);
+      })().then((r) => {
         if (msg.reqId) { try { chrome.runtime.sendMessage({ afFrameResult: true, reqId: msg.reqId, res: r }).catch(() => {}); } catch (e) { /* ignore */ } }
         send(r);
       });

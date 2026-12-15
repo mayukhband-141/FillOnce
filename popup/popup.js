@@ -1,16 +1,21 @@
 (async () => {
   const $ = (id) => document.getElementById(id);
-  let tab = null, host = '', st = null;
+  let tab = null, host = '', st = null, fileBlocked = false;
 
   async function init() {
     const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
     tab = tabs[0] || null;
+    fileBlocked = false;
     try {
       const u = new URL(tab && tab.url || '');
       const scheme = u.protocol.replace(':', '').toLowerCase();
       // Only block browser-internal pages where extensions cannot run.
       const blocked = /^(chrome|edge|about|devtools|chrome-extension|moz-extension|view-source|brave|opera)$/.test(scheme);
-      host = blocked ? '' : (u.hostname.toLowerCase() || (scheme === 'file' ? 'local-file' : scheme));
+      if (scheme === 'file' && chrome.extension && chrome.extension.isAllowedFileSchemeAccess) {
+        const ok = await new Promise((res) => chrome.extension.isAllowedFileSchemeAccess(res));
+        if (!ok) fileBlocked = true;
+      }
+      host = (blocked || fileBlocked) ? '' : (u.hostname.toLowerCase() || (scheme === 'file' ? 'local-file' : scheme));
     } catch (e) { host = ''; }
     await refresh();
   }
@@ -21,9 +26,11 @@
     $('lockedCard').classList.toggle('hidden', !st.locked);
     $('mainCard').classList.toggle('hidden', st.locked);
 
-        $('host').textContent = host || "This page can't be filled";
-    $('hostNote').textContent = !host ? 'Browser-internal pages are off limits (extensions cannot run there).' :
-      (!st.settings.enabled ? 'FillOnce is switched off.' : (st.siteDisabled ? 'Disabled on this site.' : 'Active on this site'));
+    $('host').textContent = host || (fileBlocked ? 'Local file access disabled' : "This page can't be filled");
+    $('hostNote').textContent = fileBlocked
+      ? 'Enable "Allow access to file URLs" in chrome://extensions for FillOnce to run here.'
+      : (!host ? 'Browser-internal pages are off limits (extensions cannot run there).' :
+        (!st.settings.enabled ? 'FillOnce is switched off.' : (st.siteDisabled ? 'Disabled on this site.' : 'Active on this site')));
     $('siteSwitch').checked = !!host && !st.siteDisabled;
     $('siteSwitch').disabled = !host;
     const can = !!host && st.settings.enabled && !st.siteDisabled && !st.locked;
@@ -136,6 +143,7 @@
       agg.added += r.added || 0;
       agg.changed += r.changed || 0;
       if (r.locked) agg.locked = true;
+      if (r.previewed) agg.previewed = true;
       if (!r.skipped) agg.skipped = false;
     };
     chrome.runtime.onMessage.addListener(onMsg);
@@ -152,6 +160,7 @@
   }
   $('fillBtn').addEventListener('click', () => poke('fillNow', (r) => {
     if (r.locked) return 'Vault is locked. Unlock above first.';
+    if (r.previewed) return 'Review planned fields on the page (' + r.count + ' ready).';
     if (!r.count && r.sensitivePending) return 'Confirm filling sensitive fields using the page pill.';
     if (!r.count) return 'Nothing matched on this page.';
     return 'Filled ' + r.count + (r.count === 1 ? ' field' : ' fields') + (r.unsure ? ' (' + r.unsure + ' unsure — highlighted).' : '.');

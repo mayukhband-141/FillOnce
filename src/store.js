@@ -20,6 +20,7 @@ const DEFAULT_SETTINGS = {
   autoLearn: true,
   askBeforeUpdate: true,
   askNewSites: true,
+  previewBeforeFill: true,
   fillMode: 'focus', // focus | auto | manual
   showToasts: true,
   autoLockMinutes: 30,
@@ -201,6 +202,7 @@ async function patchSettings(patch) {
   for (const k of Object.keys(DEFAULT_SETTINGS)) if (k in patch) next[k] = patch[k];
   if (!['focus', 'auto', 'manual'].includes(next.fillMode)) next.fillMode = 'focus';
   next.askNewSites = next.askNewSites !== false;
+  next.previewBeforeFill = next.previewBeforeFill !== false;
   const mins = Number(next.autoLockMinutes);
   next.autoLockMinutes = [0, 15, 30, 60].includes(mins) ? mins : 30;
   next.disabledSites = Array.from(new Set((next.disabledSites || []).map((s) => String(s).trim().toLowerCase()).filter(Boolean)));

@@ -228,6 +228,7 @@
     return card('Behaviour', null,
       row('Enabled', 'Master switch for learning and filling.', 'enabled'),
       row('Ask before filling a new site', 'Confirm which details to share the first time a domain asks for your data.', 'askNewSites'),
+      row('Preview fields before filling', 'Open a centered review alert showing planned values when you click into a form.', 'previewBeforeFill'),
       row('Learn from forms I submit', 'Saves new details automatically after you submit, press Enter, or leave a form.', 'autoLearn'),
       row('Ask before changing a saved detail', 'If you type something different, show “Update?” instead of silently overwriting.', 'askBeforeUpdate'),
       row('Show on-page notifications', 'The small toast that confirms what was saved or filled.', 'showToasts'),

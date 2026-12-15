@@ -369,5 +369,147 @@ const visibleIn = { isConnected: true, _cs: { visibility: 'visible', display: 'b
 check(AFF.visible(visibleIn), 'normal visible input passes visible()');
 delete globalThis.getComputedStyle;
 
-console.log(`${pass} passed, ${fail} failed`);
-process.exit(fail ? 1 : 0);
+// punctuation-tolerant option matching, custom dropdowns, switches, datalists & local-file host
+const mTok = AFF.matchOptionItem([{ text: "St. John's College", value: 'sjc' }, { text: 'Other', value: 'oth' }], 'St Johns College', 'college', false);
+check(mTok && mTok.idx === 0 && !mTok.fuzzy, 'tok() matches punctuation differences cleanly');
+
+function mockEl(tag, attrs, opts) {
+  opts = opts || {};
+  const map = new Map(Object.entries(attrs || {}));
+  const el = {
+    tagName: tag.toUpperCase(),
+    id: attrs && attrs.id || '',
+    name: attrs && attrs.name || '',
+    value: opts.value || '',
+    checked: !!opts.checked,
+    disabled: !!opts.disabled,
+    readOnly: !!opts.readOnly,
+    textContent: opts.textContent || '',
+    parentElement: opts.parentElement || null,
+    nextElementSibling: opts.nextElementSibling || null,
+    isConnected: true,
+    _events: [],
+    getAttribute(k) { return map.has(k) ? map.get(k) : null; },
+    setAttribute(k, v) { map.set(k, String(v)); },
+    querySelector() { return opts.qsResult || null; },
+    querySelectorAll(sel) {
+      if (opts.qsa && opts.qsa[sel]) return opts.qsa[sel];
+      if (sel.includes('option') && opts.options) return opts.options;
+      if (sel.includes('[role=option]') && opts.roleOptions) return opts.roleOptions;
+      return [];
+    },
+    cloneNode() {
+      return { textContent: el.textContent, querySelectorAll: () => [] };
+    },
+    matches(sel) {
+      return (opts.matches && opts.matches.some((m) => sel.includes(m))) || false;
+    },
+    closest() { return null; },
+    contains(n) { return n === el; },
+    getRootNode() { return opts.root || el._root || null; },
+    click() { el.checked = !el.checked; el._clicked = (el._clicked || 0) + 1; },
+    dispatchEvent(ev) { el._events.push(ev.type || ev); },
+    blur() { el._blurred = true; }
+  };
+  return el;
+}
+
+// customDropdownText splits on real '\n' and respects placeholders
+const multiTrig = mockEl('button', { 'aria-haspopup': 'listbox' }, { textContent: 'Select state\nHint line' });
+check(AFF.isControlEmpty({ kind: 'customselect', el: multiTrig }), 'placeholder first line before \\n still treated as empty');
+const filledMultiTrig = mockEl('button', { 'aria-haspopup': 'listbox' }, { textContent: 'West Bengal\n' + 'x'.repeat(90) });
+eq(AFF.readControlValue({ kind: 'customselect', el: filledMultiTrig }), 'West Bengal', 'multiline trigger reads first real line after \\n fix');
+
+// self-referential aria-labelledby does not bake selected button text into custom key
+const lblNom = mockEl('div', { id: 'lbl-nom' }, { textContent: 'Nominee relationship' });
+const relBtn = mockEl('button', { id: 'relBtn', 'aria-labelledby': 'lbl-nom relBtn', 'aria-haspopup': 'listbox' }, { textContent: 'Select relationship' });
+relBtn._root = { getElementById: (id) => (id === 'lbl-nom' ? lblNom : (id === 'relBtn' ? relBtn : null)) };
+const relCtrlEmpty = { kind: 'customselect', el: relBtn, root: relBtn._root };
+const relInfoBefore = AFF.classifyControl(relCtrlEmpty);
+relBtn.textContent = 'Father';
+const relInfoAfter = AFF.classifyControl(relCtrlEmpty);
+eq(relInfoBefore.key, 'x:nominee-relationship', 'self aria-labelledby excluded when empty');
+eq(relInfoAfter.key, relInfoBefore.key, 'custom dropdown key stays identical after selection');
+
+// static customselect role control works for jobTitle matching
+const roleTrig = mockEl('button', { id: 'roleBtn', 'aria-labelledby': 'lbl-role roleBtn', 'aria-haspopup': 'listbox' }, {
+  textContent: 'Select role',
+  nextElementSibling: mockEl('div', { role: 'listbox' }, {
+    matches: ['[role=listbox]'],
+    roleOptions: [
+      mockEl('div', { role: 'option', 'data-value': 'Student' }, { textContent: 'Student' }),
+      mockEl('div', { role: 'option', 'data-value': 'Teacher' }, { textContent: 'Teacher' })
+    ]
+  })
+});
+const lblRole = mockEl('div', { id: 'lbl-role' }, { textContent: 'Are you a student or teacher?' });
+roleTrig._root = { getElementById: (id) => (id === 'lbl-role' ? lblRole : (id === 'roleBtn' ? roleTrig : null)) };
+const customRoleOpts = AFF.isRoleControl({ kind: 'customselect', el: roleTrig, root: roleTrig._root });
+check(Array.isArray(customRoleOpts) && customRoleOpts.length === 2, 'isRoleControl reads static customselect options');
+
+// switch read/learn/snapshot/restore works cleanly
+const swEl = mockEl('input', { type: 'checkbox', role: 'switch', name: 'relocate' }, { checked: false });
+const swCtrl = { kind: 'switch', items: [{ el: swEl, target: swEl, text: 'Willing to relocate', value: '' }], el: swEl };
+const swInfo = AFF.classifyControl(swCtrl);
+eq(swInfo.key, 'x:willing-to-relocate', 'switch classified as standalone boolean');
+eq(AFF.learnControl(swCtrl, swInfo, false), 'No', 'unchecked switch learns No');
+
+// local-file host behavior
+const lfSettings = Object.assign({}, STORE.DEFAULT_SETTINGS, { trustedSites: ['local-file'] });
+check(STORE.siteTrusted(lfSettings, 'local-file'), 'local-file matches trustedSites');
+const lfRes = STORE.learnEntries(dMig, 'local-file', [{ key: 'firstName', label: 'First name', value: 'Mayukh' }], lfSettings, false, true);
+check(lfRes && !lfRes.skipped, 'learnEntries accepts local-file host');
+
+(async () => {
+  // native <datalist> fills instantly from <option> without ARIA polling or Enter keydown
+  const dlOpt1 = { disabled: false, value: 'English', textContent: 'English' };
+  const dlOpt2 = { disabled: false, value: 'Hindi', textContent: 'Hindi' };
+  const dlNode = mockEl('datalist', { id: 'langList' }, { options: [dlOpt1, dlOpt2] });
+  const dlInput = mockEl('input', { id: 'p_lang', name: 'preferred_language', 'aria-label': 'Preferred language', list: 'langList' });
+  const dlRoot = { getElementById: (id) => (id === 'langList' ? dlNode : null) };
+  dlInput._root = dlRoot;
+  const dlCtrl = { kind: 'datalist', el: dlInput, inputEl: dlInput, root: dlRoot };
+  const dlInfo = AFF.classifyControl(dlCtrl);
+  eq(dlInfo && dlInfo.key, 'x:preferred-language', 'datalist input classifies as preferred language');
+  const rExact = await AFF.fillControl(dlCtrl, 'english', dlInfo);
+  check(rExact.ok && !rExact.unsure && dlInput.value === 'English', 'datalist fills canonical option without unsure warning');
+  check(!dlInput._events.includes('keydown') && dlInput._events.includes('input') && dlInput._events.includes('change'), 'datalist fires input/change without Enter keydown');
+
+  dlInput.value = '';
+  const rFallback = await AFF.fillControl(dlCtrl, 'French', dlInfo);
+  check(rFallback.ok && rFallback.unsure && dlInput.value === 'French', 'datalist falls back cleanly when option unlisted');
+
+  await AFF.fillControl(swCtrl, 'Yes', swInfo);
+  eq(AFF.readControlValue(swCtrl), 'Yes', 'switch toggled to Yes on fill');
+
+  // previewBeforeFill setting default and AFF.previewControl non-mutating preview resolution
+  check(STORE.DEFAULT_SETTINGS.previewBeforeFill === true, 'previewBeforeFill defaults to true');
+
+  const pvText = AFF.previewControl({ kind: 'text', el: mockEl('input', { type: 'text', placeholder: 'Birth date' }) }, '2001-04-09', { key: 'dob', confidence: 'high', reason: '' });
+  check(pvText.ok && pvText.display === '09/04/2001' && pvText.unsure && /DD\/MM\/YYYY/.test(pvText.reason), 'previewControl formats DOB and flags ambiguous format');
+
+  const selNode = mockEl('select', { name: 'country' });
+  selNode.options = [
+    { disabled: false, value: '', textContent: 'Select' },
+    { disabled: false, value: 'IN', textContent: 'India' },
+    { disabled: false, value: 'CA', textContent: 'Canada' }
+  ];
+  const pvSelHit = AFF.previewControl({ kind: 'select', el: selNode }, 'India', { key: 'country', confidence: 'high' });
+  check(pvSelHit.ok && pvSelHit.display === 'India' && !pvSelHit.unsure, 'previewControl previews matched select option cleanly');
+  const pvSelMiss = AFF.previewControl({ kind: 'select', el: selNode }, 'Germany', { key: 'country', confidence: 'high' });
+  check(!pvSelMiss.ok, 'previewControl omits unfillable select when option is absent');
+
+  const pvCustomHit = AFF.previewControl({ kind: 'customselect', el: roleTrig, root: roleTrig._root }, 'Student', { key: 'jobTitle', confidence: 'high' });
+  check(pvCustomHit.ok && pvCustomHit.display === 'Student', 'previewControl previews static custom dropdown match');
+  const pvCustomMiss = AFF.previewControl({ kind: 'customselect', el: roleTrig, root: roleTrig._root }, 'Astronaut', { key: 'jobTitle', confidence: 'high' });
+  check(!pvCustomMiss.ok, 'previewControl omits unfillable static custom dropdown');
+
+  const pvSwNo = AFF.previewControl(swCtrl, 'No', swInfo);
+  check(!pvSwNo.ok, 'previewControl omits No on unchecked switch');
+  const swCtrl2 = { kind: 'switch', items: [{ el: mockEl('input', { type: 'checkbox', role: 'switch' }, { checked: false }), target: {}, text: 'Relocate', value: '' }] };
+  const pvSwYes = AFF.previewControl(swCtrl2, 'Yes', { key: 'x:relocate', confidence: 'high' });
+  check(pvSwYes.ok && pvSwYes.display === 'Yes', 'previewControl shows Yes for unchecked switch');
+
+  console.log(`${pass} passed, ${fail} failed`);
+  process.exit(fail ? 1 : 0);
+})();
